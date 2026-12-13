@@ -32,11 +32,7 @@ const useFaqList = () => {
       ),
       description: t(
         'faq_postiz_gitroom_is_proudly_open_source',
-        'Antares Social is based on open-source Postiz. <a href="https://github.com/xiaoyuanus/as">View the source code</a>.'${
-          isGeneral ? 'Antares Social' : 'Gitroom'
-        } is proudly open-source! We believe in an ethical and transparent culture, meaning that ${
-          isGeneral ? 'Antares Social' : 'Gitroom'
-        } will live forever. You can check out the entire code or use it for personal projects. To view the open-source repository, <a href="https://github.com/gitroomhq/postiz-app" target="_blank" style="text-decoration: underline;">click here</a>.`
+        'Antares Social is based on open-source Postiz. <a href="https://github.com/xiaoyuanus/as">View the source code</a>.'
       ),
     },
     {
