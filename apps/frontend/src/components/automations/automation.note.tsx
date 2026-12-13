@@ -25,7 +25,7 @@ export const AutomationNote: FC<{
         fill="none"
         className={clsx(
           'shrink-0 mt-[1px]',
-          problem ? 'text-red-400' : 'text-btnPrimary'
+          problem ? 'text-red-400' : 'text-brandAccent'
         )}
         aria-hidden="true"
       >
