@@ -42,7 +42,7 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onClose }) => {
     () => [
       t('connect_channels', 'Connect Channels'),
       t('connect_agents', 'Connect Agents'),
-      t('onboarding_quick_start', 'Quick Start'),
+      t('watch_tutorial', 'Watch Tutorial'),
     ],
     [t]
   );
@@ -720,31 +720,23 @@ const OnboardingStep3: FC<{ onBack: () => void; onFinish: () => void }> = ({
         <div className="text-[14px] text-customColor18">
           {t(
             'onboarding_quick_start_description',
-            'Set up your channels and schedule your first post.'
+            'Watch how to connect your channels and schedule posts.'
           )}
         </div>
       </div>
 
-      <ol className="mx-auto w-full max-w-[640px] divide-y divide-newBorder rounded-xl border border-newBorder bg-newTableHeader px-6 text-start">
-        <li className="py-4">
-          <div className="font-semibold">{t('connect_your_channels', 'Connect Your Channels')}</div>
-          <p className="mt-1 text-sm text-customColor18">
-            {t('onboarding_quick_start_channels', 'Add a social account from the calendar sidebar.')}
-          </p>
-        </li>
-        <li className="py-4">
-          <div className="font-semibold">{t('onboarding_quick_start_create', 'Create your first post')}</div>
-          <p className="mt-1 text-sm text-customColor18">
-            {t('onboarding_quick_start_compose', 'Choose the channels and write or upload your content.')}
-          </p>
-        </li>
-        <li className="py-4">
-          <div className="font-semibold">{t('onboarding_quick_start_schedule', 'Choose when to publish')}</div>
-          <p className="mt-1 text-sm text-customColor18">
-            {t('onboarding_quick_start_calendar', 'Schedule your post and review it in the calendar.')}
-          </p>
-        </li>
-      </ol>
+      {/* YouTube Video Embed */}
+      <div className="relative flex-1 rounded-[12px] overflow-hidden">
+        <div className="absolute left-0 top-0 w-full h-full flex justify-center">
+          <iframe
+            className="h-full aspect-video"
+            src="https://www.youtube.com/embed/BdsCVvEYgHU?si=vvhaZJ8I5oXXvVJS?autoplay=1"
+            title="Product tutorial video"
+            allow="autoplay"
+            allowFullScreen
+          />
+        </div>
+      </div>
 
       {/* Action buttons */}
       <div className="flex justify-between pt-[24px] mt-[8px]">

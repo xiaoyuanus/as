@@ -1,5 +1,7 @@
 'use client';
 
+import { PlatformIcon } from '@gitroom/frontend/components/ui/platform.icon.component';
+import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import React, {
   FC,
   useCallback,
@@ -64,6 +66,7 @@ export const FirstBillingComponent = () => {
   const [stripeFailed, setStripeFailed] = useState(false);
   const [tier, setTier] = useState('STANDARD');
   const [period, setPeriod] = useState('MONTHLY');
+  const modals = useModals();
   const fetch = useFetch();
   const { mutate } = useSWRConfig();
   const t = useT();
@@ -114,6 +117,21 @@ export const FirstBillingComponent = () => {
     ).json();
   }, [tier, period]);
 
+  const showYouTube = () => {
+    modals.openModal({
+      title: 'Product walkthrough',
+      children: (
+        <iframe
+          className="h-full aspect-video min-w-[800px]"
+          src="https://www.youtube.com/embed/BdsCVvEYgHU?si=vvhaZJ8I5oXXvVJS?autoplay=1"
+          title="Product tutorial video"
+          allow="autoplay"
+          allowFullScreen
+        />
+      ),
+    });
+  };
+
   const { data, isLoading } = useSWR(
     `/billing-${tier}-${period}`,
     loadCheckout,
@@ -142,6 +160,13 @@ export const FirstBillingComponent = () => {
       <>
         <div className="text-[46px] font-[600] leading-[110%] tablet:text-[36px] mobile:!text-[30px] whitespace-pre-line text-balance">
           {t('brand_billing_intro', 'Plan, publish, and review your social content in one place.')}
+        </div>
+
+        <div className="flex" onClick={showYouTube}>
+          <div className="tablet:mb-[32px] cursor-pointer mt-[32px] flex gap-[10px] items-center underline hover:font-[700]">
+            <PlatformIcon identifier="youtube" size={20} />
+            <div>Watch the product walkthrough</div>
+          </div>
         </div>
 
         {!!user?.allowTrial && (
