@@ -3,7 +3,15 @@ services:
     image: ${POSTIZ_RUNTIME_IMAGE:?}
     init: true
     working_dir: /app
-    command: ["bash", "-ec", "nginx; pnpm run --parallel pm2; exec pm2 logs"]
+    command:
+      - bash
+      - -ec
+      - |
+        nginx
+        pnpm --filter ./apps/backend run pm2
+        pnpm --filter ./apps/orchestrator run pm2
+        pnpm --filter ./apps/frontend run pm2
+        exec pm2 logs
     environment:
       MAIN_URL: ${POSTIZ_URL:?}
       FRONTEND_URL: ${POSTIZ_URL:?}
@@ -17,7 +25,7 @@ services:
     ports: !override
       - '127.0.0.1:4007:5000'
     healthcheck:
-      test: ["CMD", "node", "-e", "Promise.all(['/','/api/health'].map(async p => {const r = await fetch('http://127.0.0.1:5000'+p,{redirect:'manual'}); if(r.status >= 500) throw Error(r.status)})).catch(() => process.exit(1))"]
+      test: ["CMD", "node", "-e", "Promise.all(['/','/api/'].map(async p => {const r = await fetch('http://127.0.0.1:5000'+p,{redirect:'manual'}); if(!r.ok && !(p === '/' && r.status >= 300 && r.status < 400)) throw Error(r.status)})).catch(() => process.exit(1))"]
       interval: 5s
       timeout: 5s
       retries: 24
