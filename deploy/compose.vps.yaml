@@ -16,6 +16,7 @@ services:
       MAIN_URL: ${POSTIZ_URL:?}
       FRONTEND_URL: ${POSTIZ_URL:?}
       NEXT_PUBLIC_BACKEND_URL: ${POSTIZ_URL:?}/api
+      NOT_SECURED: ${POSTIZ_ALLOW_HTTP:-}
       DATABASE_URL: postgresql://postiz-user:${POSTIZ_DB_PASSWORD:?}@postiz-postgres:5432/postiz-db-local
       JWT_SECRET: ${POSTIZ_JWT_SECRET:?}
     volumes:
@@ -23,7 +24,7 @@ services:
       - ${POSTIZ_RELEASE_DIR:?}/var/docker/nginx.conf:/etc/nginx/nginx.conf:ro
       - postiz-pnpm-store:/pnpm/store
     ports: !override
-      - '127.0.0.1:4007:5000'
+      - "${POSTIZ_BIND_ADDRESS:-127.0.0.1}:4007:5000"
     healthcheck:
       test: ["CMD", "node", "-e", "Promise.all(['/','/api/'].map(async p => {const r = await fetch('http://127.0.0.1:5000'+p,{redirect:'manual'}); if(!r.ok && !(p === '/' && r.status >= 300 && r.status < 400)) throw Error(r.status)})).catch(() => process.exit(1))"]
       interval: 5s

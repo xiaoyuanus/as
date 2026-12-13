@@ -36,7 +36,13 @@ git pull --ff-only origin develop
 revision=$(git rev-parse HEAD)
 runtime=$(sha256sum deploy/Dockerfile.runtime | cut -c1-16)
 export POSTIZ_RUNTIME_IMAGE="postiz-runtime:$runtime"
-export POSTIZ_RELEASE_DIR="$state/releases/$revision"
+# Next.js embeds the public API URL at build time.
+url_config=$(
+  { sed -n '/^POSTIZ_URL=/p' "$state/deploy.env"; printf '%s\n' "${POSTIZ_URL:-}"; } |
+    sha256sum | cut -c1-16
+)
+release="$revision-$url_config"
+export POSTIZ_RELEASE_DIR="$state/releases/$release"
 
 if [[ ! -e "$POSTIZ_RELEASE_DIR/.git" ]]; then
   git worktree add --detach "$POSTIZ_RELEASE_DIR" "$revision"
@@ -50,12 +56,12 @@ compose=(docker compose --project-name postiz --env-file "$state/deploy.env"
   -f "$repo/docker-compose.yaml" -f "$repo/deploy/compose.vps.yaml")
 "${compose[@]}" config --quiet
 
-if [[ ! -f "$state/releases/$revision.built" ]]; then
+if [[ ! -f "$state/releases/$release.built" ]]; then
   "${compose[@]}" run --rm --no-deps postiz bash -ec '
     pnpm install --frozen-lockfile --store-dir /pnpm/store
     NODE_OPTIONS=--max-old-space-size=4096 NEXT_TELEMETRY_DISABLED=1 pnpm run build
   '
-  touch "$state/releases/$revision.built"
+  touch "$state/releases/$release.built"
 fi
 
 "${compose[@]}" up -d --wait postiz-postgres postiz-redis temporal
