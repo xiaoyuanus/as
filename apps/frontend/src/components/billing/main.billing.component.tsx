@@ -361,7 +361,7 @@ const PlanCard: FC<{
               fill="none"
               className={clsx(
                 'shrink-0',
-                current ? 'text-white/75' : 'text-[#8b5cf6]'
+                current ? 'text-white/75' : 'text-brandAccent'
               )}
             >
               <circle
@@ -594,7 +594,7 @@ export const MainBillingComponent: FC<{
                 renewal?.unpaid
                   ? t(
                       'billing_cancel_unpaid_confirmation',
-                      'Your last payment did not go through, so cancelling takes effect immediately: you will lose access to Postiz as soon as you confirm, are you sure?'
+                      'Your last payment did not go through, so cancelling takes effect immediately: you will lose access to Antares Social as soon as you confirm, are you sure?'
                     )
                   : 'Are you sure you want to cancel your subscription?'
               }

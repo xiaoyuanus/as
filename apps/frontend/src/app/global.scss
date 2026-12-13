@@ -617,7 +617,7 @@ html[dir='rtl'] [dir='ltr'] {
 
 .ProseMirror .mention {
   font-weight: bold;
-  color: #ae8afc;
+  color: var(--brand-accent);
 }
 
 .ProseMirror img:not(.ProseMirror-separator) {
@@ -744,10 +744,10 @@ html[dir='rtl'] [dir='ltr'] {
   }
 
   .mention {
-    background-color: var(--purple-light);
+    background-color: color-mix(in srgb, var(--brand-primary) 14%, transparent);
     border-radius: 0.4rem;
     box-decoration-break: clone;
-    color: #ae8afc;
+    color: var(--brand-accent);
     &::after {
       content: '\200B';
     }

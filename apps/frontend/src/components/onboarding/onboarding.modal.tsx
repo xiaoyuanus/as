@@ -42,7 +42,7 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onClose }) => {
     () => [
       t('connect_channels', 'Connect Channels'),
       t('connect_agents', 'Connect Agents'),
-      t('watch_tutorial', 'Watch Tutorial'),
+      t('onboarding_quick_start', 'Quick Start'),
     ],
     [t]
   );
@@ -244,7 +244,7 @@ const OnboardingStep1: FC<{ onNext: () => void; onSkip: () => void }> = ({
       <div className="flex justify-end pt-[24px] mt-[8px]">
         <button
           onClick={onNext}
-          className="group flex items-center gap-[12px] bg-gradient-to-r from-[#622aff] to-[#8b5cf6] hover:from-[#7c3aff] hover:to-[#9d6eff] text-white font-semibold px-[32px] py-[14px] rounded-[12px] text-[16px] transition-all shadow-lg shadow-purple-500/25 hover:shadow-purple-500/40"
+          className="group flex items-center gap-[12px] bg-btnPrimary hover:bg-brandHover text-white font-semibold px-[32px] py-[14px] rounded-[12px] text-[16px] transition-all shadow-lg shadow-btnPrimary/25 hover:shadow-btnPrimary/40"
         >
           {sortedIntegrations.length > 0
             ? t('continue', 'Continue')
@@ -403,7 +403,7 @@ const OnboardingStep2: FC<{ onBack: () => void; onNext: () => void }> = ({
           <div className="text-[13px] text-customColor18 mt-[2px]">
             {t(
               'api_onboarding_description',
-              'Use the Postiz API from your own code, n8n or any other automation'
+              'Use the Antares Social API from your own code, n8n or any other automation'
             )}
           </div>
         </div>
@@ -457,12 +457,12 @@ const OnboardingStep2: FC<{ onBack: () => void; onNext: () => void }> = ({
           {isSelfHosted
             ? t(
                 'connector_self_hosted_description',
-                'The official connector works with self-hosted Postiz too. When asked to sign in, choose "Use self-hosted" and enter {{url}} with your API key.',
+                'The official connector works with self-hosted Antares Social too. When asked to sign in, choose "Use self-hosted" and enter {{url}} with your API key.',
                 { url: mcpBase, interpolation: { escapeValue: false } }
               )
             : t(
                 'connector_onboarding_description',
-                'The fastest way: add Postiz with one click, you will be asked to sign in'
+                'The fastest way: add Antares Social with one click, you will be asked to sign in'
               )}
         </div>
       </div>
@@ -484,7 +484,7 @@ const OnboardingStep2: FC<{ onBack: () => void; onNext: () => void }> = ({
         <div className="text-[13px] text-customColor18 mt-[2px]">
           {t(
             'mcp_onboarding_description',
-            'Give your agent Postiz tools to create, schedule and manage posts'
+            'Give your agent Antares Social tools to create, schedule and manage posts'
           )}
         </div>
       </div>
@@ -507,7 +507,7 @@ const OnboardingStep2: FC<{ onBack: () => void; onNext: () => void }> = ({
                 onClick={() => setAuth(m)}
               >
                 {m === 'oauth'
-                  ? t('sign_in_no_api_key', 'Sign in with Postiz (no API key)')
+                  ? t('sign_in_no_api_key', 'Sign in with Antares Social (no API key)')
                   : t('api_key', 'API Key')}
               </button>
             ))}
@@ -519,7 +519,7 @@ const OnboardingStep2: FC<{ onBack: () => void; onNext: () => void }> = ({
             {auth === 'oauth' &&
               ` ${t(
                 'oauth_sign_in_hint',
-                'Your agent will open a browser window to sign in to Postiz.'
+                'Your agent will open a browser window to sign in to Antares Social.'
               )}`}
           </div>
           <pre className="bg-newBgColorInner border border-newBorder rounded-[8px] p-[12px] text-[12px] whitespace-pre-wrap break-all overflow-x-auto leading-[1.5]">
@@ -549,7 +549,7 @@ const OnboardingStep2: FC<{ onBack: () => void; onNext: () => void }> = ({
         <div className="text-[13px] text-customColor18 mt-[2px]">
           {t(
             'cli_onboarding_description',
-            'Install the Postiz CLI and the skill that teaches your agent how to use it'
+            'Install the upstream CLI and its agent skill'
           )}
         </div>
       </div>
@@ -593,7 +593,7 @@ const OnboardingStep2: FC<{ onBack: () => void; onNext: () => void }> = ({
                   tab === item
                     ? 'bg-btnPrimary text-white'
                     : item === apiTab
-                    ? 'bg-btnSimple text-[#a78bfa] hover:bg-boxHover hover:text-[#c4b5fd]'
+                    ? 'bg-btnSimple text-brandAccent hover:bg-boxHover hover:text-textColor'
                     : 'bg-btnSimple text-customColor18 hover:bg-boxHover hover:text-textColor'
                 )}
                 onClick={() => setTab(item)}
@@ -681,7 +681,7 @@ const OnboardingStep2: FC<{ onBack: () => void; onNext: () => void }> = ({
         </div>
         <button
           onClick={onNext}
-          className="group flex items-center gap-[12px] bg-gradient-to-r from-[#622aff] to-[#8b5cf6] hover:from-[#7c3aff] hover:to-[#9d6eff] text-white font-semibold px-[32px] py-[14px] rounded-[12px] text-[16px] transition-all shadow-lg shadow-purple-500/25 hover:shadow-purple-500/40"
+          className="group flex items-center gap-[12px] bg-btnPrimary hover:bg-brandHover text-white font-semibold px-[32px] py-[14px] rounded-[12px] text-[16px] transition-all shadow-lg shadow-btnPrimary/25 hover:shadow-btnPrimary/40"
         >
           {t('continue_skip', 'Continue / Skip')}
           <svg
@@ -715,28 +715,36 @@ const OnboardingStep3: FC<{ onBack: () => void; onFinish: () => void }> = ({
     <div className="flex flex-col gap-[24px] flex-1">
       <div className="flex gap-[4px] flex-col text-center">
         <div className="text-[24px] font-semibold">
-          {t('watch_tutorial_title', 'Learn How to Use Postiz')}
+          {t('onboarding_quick_start_title', 'Get started with Antares Social')}
         </div>
         <div className="text-[14px] text-customColor18">
           {t(
-            'watch_tutorial_description',
-            'Watch this short video to learn how to get the most out of Postiz'
+            'onboarding_quick_start_description',
+            'Set up your channels and schedule your first post.'
           )}
         </div>
       </div>
 
-      {/* YouTube Video Embed */}
-      <div className="relative flex-1 rounded-[12px] overflow-hidden">
-        <div className="absolute left-0 top-0 w-full h-full flex justify-center">
-          <iframe
-            className="h-full aspect-video"
-            src="https://www.youtube.com/embed/BdsCVvEYgHU?si=vvhaZJ8I5oXXvVJS?autoplay=1"
-            title="Postiz Tutorial"
-            allow="autoplay"
-            allowFullScreen
-          />
-        </div>
-      </div>
+      <ol className="mx-auto w-full max-w-[640px] divide-y divide-newBorder rounded-xl border border-newBorder bg-newTableHeader px-6 text-start">
+        <li className="py-4">
+          <div className="font-semibold">{t('connect_your_channels', 'Connect Your Channels')}</div>
+          <p className="mt-1 text-sm text-customColor18">
+            {t('onboarding_quick_start_channels', 'Add a social account from the calendar sidebar.')}
+          </p>
+        </li>
+        <li className="py-4">
+          <div className="font-semibold">{t('onboarding_quick_start_create', 'Create your first post')}</div>
+          <p className="mt-1 text-sm text-customColor18">
+            {t('onboarding_quick_start_compose', 'Choose the channels and write or upload your content.')}
+          </p>
+        </li>
+        <li className="py-4">
+          <div className="font-semibold">{t('onboarding_quick_start_schedule', 'Choose when to publish')}</div>
+          <p className="mt-1 text-sm text-customColor18">
+            {t('onboarding_quick_start_calendar', 'Schedule your post and review it in the calendar.')}
+          </p>
+        </li>
+      </ol>
 
       {/* Action buttons */}
       <div className="flex justify-between pt-[24px] mt-[8px]">
@@ -763,7 +771,7 @@ const OnboardingStep3: FC<{ onBack: () => void; onFinish: () => void }> = ({
         </button>
         <button
           onClick={onFinish}
-          className="group flex items-center gap-[12px] bg-gradient-to-r from-[#10b981] to-[#059669] hover:from-[#34d399] hover:to-[#10b981] text-white font-semibold px-[32px] py-[14px] rounded-[12px] text-[16px] transition-all shadow-lg shadow-emerald-500/25 hover:shadow-emerald-500/40"
+          className="group flex items-center gap-[12px] bg-btnPrimary hover:bg-brandHover text-white font-semibold px-[32px] py-[14px] rounded-[12px] text-[16px] transition-all shadow-lg shadow-btnPrimary/25 hover:shadow-btnPrimary/40"
         >
           {t('get_started', 'Get Started')}
           <svg
