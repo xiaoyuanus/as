@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+mode=${1:-}
+if [[ "$mode" != init && "$mode" != update ]]; then
+  echo "Usage: $0 init|update" >&2
+  exit 2
+fi
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+repo=$PWD
+state=${POSTIZ_DEPLOY_STATE:-/opt/postiz-state}
+mkdir -p "$state/releases"
+exec 9>"$state/deploy.lock"
+flock -n 9 || { echo "A deployment is already running." >&2; exit 1; }
+
+if [[ ! -f "$state/deploy.env" ]]; then
+  if [[ "$mode" != init ]]; then
+    echo "Run init first." >&2
+    exit 1
+  fi
+  (
+    umask 077
+    printf 'POSTIZ_URL=%s\nPOSTIZ_JWT_SECRET=%s\nPOSTIZ_DB_PASSWORD=%s\n' \
+      "${POSTIZ_URL:-http://localhost:4007}" "$(openssl rand -hex 32)" "$(openssl rand -hex 24)" \
+      > "$state/deploy.env.new"
+    mv "$state/deploy.env.new" "$state/deploy.env"
+  )
+fi
+
+if [[ "$(git branch --show-current)" != develop ]]; then
+  echo "Run deployment from the develop checkout." >&2
+  exit 1
+fi
+git pull --ff-only origin develop
+revision=$(git rev-parse HEAD)
+runtime=$(sha256sum deploy/Dockerfile.runtime | cut -c1-16)
+export POSTIZ_RUNTIME_IMAGE="postiz-runtime:$runtime"
+export POSTIZ_RELEASE_DIR="$state/releases/$revision"
+
+if [[ ! -e "$POSTIZ_RELEASE_DIR/.git" ]]; then
+  git worktree add --detach "$POSTIZ_RELEASE_DIR" "$revision"
+fi
+
+if ! docker image inspect "$POSTIZ_RUNTIME_IMAGE" >/dev/null 2>&1; then
+  docker build -f deploy/Dockerfile.runtime -t "$POSTIZ_RUNTIME_IMAGE" deploy
+fi
+
+compose=(docker compose --project-name postiz --env-file "$state/deploy.env"
+  -f "$repo/docker-compose.yaml" -f "$repo/deploy/compose.vps.yaml")
+"${compose[@]}" config --quiet
+
+if [[ ! -f "$state/releases/$revision.built" ]]; then
+  "${compose[@]}" run --rm --no-deps postiz bash -ec '
+    pnpm install --frozen-lockfile --store-dir /pnpm/store
+    NODE_OPTIONS=--max-old-space-size=4096 NEXT_TELEMETRY_DISABLED=1 pnpm run build
+  '
+  touch "$state/releases/$revision.built"
+fi
+
+"${compose[@]}" up -d --wait postiz-postgres postiz-redis temporal
+"${compose[@]}" run --rm --no-deps postiz pnpm run prisma-db-push
+"${compose[@]}" up -d --wait --wait-timeout 160 postiz
+printf '%s\n' "$revision" > "$state/active-revision"
+"${compose[@]}" ps

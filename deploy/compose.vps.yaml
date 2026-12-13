@@ -1,0 +1,38 @@
+services:
+  postiz:
+    image: ${POSTIZ_RUNTIME_IMAGE:?}
+    init: true
+    working_dir: /app
+    command: ["bash", "-ec", "nginx; pnpm run --parallel pm2; exec pm2 logs"]
+    environment:
+      MAIN_URL: ${POSTIZ_URL:?}
+      FRONTEND_URL: ${POSTIZ_URL:?}
+      NEXT_PUBLIC_BACKEND_URL: ${POSTIZ_URL:?}/api
+      DATABASE_URL: postgresql://postiz-user:${POSTIZ_DB_PASSWORD:?}@postiz-postgres:5432/postiz-db-local
+      JWT_SECRET: ${POSTIZ_JWT_SECRET:?}
+    volumes:
+      - ${POSTIZ_RELEASE_DIR:?}:/app
+      - ${POSTIZ_RELEASE_DIR:?}/var/docker/nginx.conf:/etc/nginx/nginx.conf:ro
+      - postiz-pnpm-store:/pnpm/store
+    ports: !override
+      - '127.0.0.1:4007:5000'
+    healthcheck:
+      test: ["CMD", "node", "-e", "Promise.all(['/','/api/health'].map(async p => {const r = await fetch('http://127.0.0.1:5000'+p,{redirect:'manual'}); if(r.status >= 500) throw Error(r.status)})).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+      start_period: 15s
+  postiz-postgres:
+    environment:
+      POSTGRES_PASSWORD: ${POSTIZ_DB_PASSWORD:?}
+  temporal-postgresql:
+    volumes:
+      - temporal-postgres-data:/var/lib/postgresql/data
+  temporal-elasticsearch:
+    volumes:
+      - temporal-elasticsearch-data:/var/lib/elasticsearch/data
+
+volumes:
+  postiz-pnpm-store:
+  temporal-postgres-data:
+  temporal-elasticsearch-data:
