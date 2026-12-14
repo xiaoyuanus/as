@@ -44,6 +44,10 @@ const getErrorMessage = (error: {
         default:
           return 'You have reached the maximum number of channels for your subscription. Please upgrade your subscription to add more channels.';
       }
+    case Sections.SETS:
+      return 'Sets are not included in your subscription. Please upgrade to create or edit sets.';
+    case Sections.SIGNATURES:
+      return 'Signatures are not included in your subscription. Please upgrade to create or edit signatures.';
     case Sections.WEBHOOKS:
       switch (error.action) {
         default:

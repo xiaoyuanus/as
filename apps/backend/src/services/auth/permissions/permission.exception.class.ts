@@ -12,6 +12,8 @@ export enum Sections {
   IMPORT_FROM_CHANNELS = 'import_from_channels',
   ADMIN = 'admin',
   WEBHOOKS = 'webhooks',
+  SETS = 'sets',
+  SIGNATURES = 'signatures',
   AUTOMATIONS = 'automations',
   AUTO_POST = 'auto_post',
 }

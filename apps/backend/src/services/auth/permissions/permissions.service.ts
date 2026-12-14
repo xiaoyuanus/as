@@ -113,6 +113,14 @@ export class PermissionsService {
         }
       }
 
+      if (
+        (section === Sections.SETS || section === Sections.SIGNATURES) &&
+        options.current !== 'FREE'
+      ) {
+        can(action, section);
+        continue;
+      }
+
       if (section === Sections.WEBHOOKS) {
         const totalWebhooks = await this._webhooksService.getTotal(orgId);
         if (totalWebhooks < options.webhooks) {

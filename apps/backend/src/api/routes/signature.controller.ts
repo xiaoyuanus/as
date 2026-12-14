@@ -4,6 +4,11 @@ import { Organization } from '@prisma/client';
 import { ApiTags } from '@nestjs/swagger';
 import { SignatureService } from '@gitroom/nestjs-libraries/database/prisma/signatures/signature.service';
 import { SignatureDto } from '@gitroom/nestjs-libraries/dtos/signature/signature.dto';
+import { CheckPolicies } from '@gitroom/backend/services/auth/permissions/permissions.ability';
+import {
+  AuthorizationActions,
+  Sections,
+} from '@gitroom/backend/services/auth/permissions/permission.exception.class';
 
 @ApiTags('Signatures')
 @Controller('/signatures')
@@ -21,6 +26,7 @@ export class SignatureController {
   }
 
   @Post('/')
+  @CheckPolicies([AuthorizationActions.Create, Sections.SIGNATURES])
   async createSignature(
     @GetOrgFromRequest() org: Organization,
     @Body() body: SignatureDto
@@ -37,6 +43,7 @@ export class SignatureController {
   }
 
   @Put('/:id')
+  @CheckPolicies([AuthorizationActions.Update, Sections.SIGNATURES])
   async updateSignature(
     @Param('id') id: string,
     @GetOrgFromRequest() org: Organization,

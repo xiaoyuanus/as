@@ -89,45 +89,71 @@ export const SettingsPopup: FC<{
     !user?.isLifetime &&
     (user?.role === 'ADMIN' || user?.role === 'SUPERADMIN');
   const list = useMemo(() => {
-    const arr = [];
-    arr.push({ tab: 'global_settings', label: t('global_settings', 'Global Settings') });
-    // Populate tabs based on user permissions
-    if (
-      user?.tier?.public_api &&
-      isGeneral &&
-      showLogout &&
-      user?.role !== 'USER'
-    ) {
-      arr.push({ tab: 'agents', label: t('agents_dev', 'Agents / Dev') });
-    }
-    if (user?.tier?.team_members && isGeneral && user?.role !== 'USER') {
-      arr.push({ tab: 'teams', label: t('teams', 'Teams') });
-    }
-    if (user?.tier?.webhooks) {
-      arr.push({ tab: 'webhooks', label: t('webhooks_1', 'Webhooks') });
-    }
-    if (user?.tier?.autoPost) {
-      arr.push({ tab: 'autopost', label: t('auto_post', 'Auto Post') });
-    }
-    if (user?.tier.current !== 'FREE') {
-      arr.push({ tab: 'sets', label: t('sets', 'Sets') });
-    }
-    if (user?.tier.current !== 'FREE') {
-      arr.push({ tab: 'signatures', label: t('signatures', 'Signatures') });
-    }
-    arr.push({ tab: 'integrations', label: t('integrations', 'Integrations') });
-    arr.push({ tab: 'plugs', label: t('plugs', 'Plugs') });
-    arr.push({ tab: 'apps', label: t('apps', 'Apps') });
+    const tabs: {
+      tab: string;
+      label: string;
+      preview?: { description: string; action: string };
+    }[] = [
+      { tab: 'global_settings', label: t('global_settings', 'Global Settings') },
+    ];
+    const addPaidTab = (
+      tab: string,
+      label: string,
+      available: boolean,
+      description: string,
+      action: string
+    ) => {
+      if (available || billingEnabled) {
+        tabs.push({ tab, label, preview: available ? undefined : { description, action } });
+      }
+    };
 
-    return arr;
-  }, [user, isGeneral, showLogout, t]);
+    if (isGeneral && user?.role !== 'USER') {
+      if (showLogout) {
+        addPaidTab(
+          'agents', t('agents_dev', 'Agents / Dev'), !!user?.tier?.public_api,
+          t('settings_agents_preview', 'Connect an AI agent or use the workspace API to manage posts.'),
+          t('connect_your_ai_agent', 'Connect Your AI Agent')
+        );
+      }
+      addPaidTab(
+        'teams', t('teams', 'Teams'), !!user?.tier?.team_members,
+        t('invite_your_assistant_or_team_member_to_manage_your_account', 'Invite your assistant or team member to manage your account'),
+        t('add_another_member', 'Add another member')
+      );
+    }
+    addPaidTab(
+      'webhooks', t('webhooks_1', 'Webhooks'), !!user?.tier?.webhooks,
+      t('settings_webhooks_preview', 'Send publishing events to another app or service.'),
+      t('settings_add_webhook', 'Add a webhook')
+    );
+    addPaidTab(
+      'autopost', t('auto_post', 'Auto Post'), !!user?.tier?.autoPost,
+      t('settings_autopost_preview', 'Create rules to automatically generate and schedule posts.'),
+      t('add_autopost_title', 'Add Auto Post')
+    );
+    const hasPaidTier = !!user?.tier && user.tier.current !== 'FREE';
+    addPaidTab(
+      'sets', t('sets', 'Sets'), hasPaidTier,
+      t('settings_sets_preview', 'Save groups of channels to select them together when composing posts.'),
+      t('settings_add_set', 'Add a set')
+    );
+    addPaidTab(
+      'signatures', t('signatures', 'Signatures'), hasPaidTier,
+      t('you_can_add_signatures_to_your_account_to_be_used_in_your_posts', 'You can add signatures to your account to be used in your posts.'),
+      t('add_a_signature', 'Add a signature')
+    );
+    tabs.push(
+      { tab: 'integrations', label: t('integrations', 'Integrations') },
+      { tab: 'plugs', label: t('plugs', 'Plugs') },
+      { tab: 'apps', label: t('apps', 'Apps') }
+    );
+    return tabs;
+  }, [user, isGeneral, billingEnabled, showLogout, t]);
 
-  const [tab, setTab] = useState(() => {
-    const requested = url.get('tab');
-    return list.some((p) => p.tab === requested)
-      ? requested!
-      : 'global_settings';
-  });
+  const [selectedTab, setTab] = useState(() => url.get('tab') || 'global_settings');
+  const activeTab = list.find((item) => item.tab === selectedTab) || list[0];
+  const tab = activeTab.tab;
 
   useEffect(() => {
     loadProfile();
@@ -137,25 +163,32 @@ export const SettingsPopup: FC<{
     <>
       <div className="bg-newBgColorInner p-[20px] mobile:p-[12px] flex flex-col transition-all w-[260px] mobile:w-full">
         <div className="flex flex-1 flex-col gap-[15px] mobile:flex-row mobile:gap-[8px] mobile:overflow-x-auto mobile:pb-[6px] scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor">
-          {list.map(({ tab: tabKey, label }) => (
-            <div
+          {list.map(({ tab: tabKey, label, preview }) => (
+            <button
               key={tabKey}
+              type="button"
+              aria-pressed={tabKey === tab}
               className={clsx(
                 'cursor-pointer flex items-center gap-[12px] group/profile hover:bg-boxHover rounded-e-[8px] mobile:shrink-0 mobile:whitespace-nowrap mobile:rounded-[8px] mobile:px-[12px] mobile:py-[8px]',
                 tabKey === tab && 'bg-boxHover'
               )}
               onClick={() => setTab(tabKey)}
             >
-              <div
+              <span
                 className={clsx(
                   'h-full w-[4px] rounded-s-[3px] opacity-0 group-hover/profile:opacity-100 transition-opacity mobile:hidden',
                   tabKey === tab && 'opacity-100'
                 )}
               >
                 <SVGLine />
-              </div>
+              </span>
               {label}
-            </div>
+              {preview && (
+                <span className="ms-auto me-[8px] shrink-0 rounded-full border border-btnPrimary/30 bg-btnPrimary/10 px-[8px] py-[2px] text-xs font-medium">
+                  {t('paid', 'Paid')}
+                </span>
+              )}
+            </button>
           ))}
           {canManageBilling && (
             <Link
@@ -175,93 +208,126 @@ export const SettingsPopup: FC<{
           )}
         </div>
       </div>
-      <div className="bg-newBgColorInner flex-1 min-w-0 flex-col flex p-[20px] mobile:p-[12px] gap-[12px]">
-        <FormProvider {...form}>
-          <form onSubmit={form.handleSubmit(submit)}>
-            {!!getRef && (
-              <button type="submit" className="hidden" ref={getRef}></button>
-            )}
-            <div
-              className={clsx(
-                'w-full mx-auto gap-[24px] flex flex-col relative',
-                !getRef && 'rounded-[4px]'
-              )}
-            >
-              {tab === 'global_settings' && (
-                <div>
-                  <GlobalSettings />
-                </div>
-              )}
-              {tab === 'teams' &&
-                !!user?.tier?.team_members &&
-                isGeneral &&
-                user?.role !== 'USER' && (
-                  <div>
-                    <TeamsComponent />
-                  </div>
-                )}
-
-              {tab === 'webhooks' && !!user?.tier?.webhooks && (
-                <div>
-                  <Webhooks />
-                </div>
-              )}
-
-              {tab === 'autopost' && !!user?.tier?.autoPost && (
-                <div>
-                  <Autopost />
-                </div>
-              )}
-
-              {tab === 'sets' && user?.tier.current !== 'FREE' && (
-                <div>
-                  <Sets />
-                </div>
-              )}
-
-              {tab === 'signatures' && user?.tier.current !== 'FREE' && (
-                <div>
-                  <SignaturesComponent />
-                </div>
-              )}
-
-              {tab === 'integrations' && (
-                <div>
-                  <ThirdPartyComponent />
-                </div>
-              )}
-
-              {tab === 'plugs' && (
-                <div>
-                  <Plugs />
-                </div>
-              )}
-
-              {tab === 'agents' &&
-                !!user?.tier?.public_api &&
-                isGeneral &&
-                showLogout &&
-                user?.role !== 'USER' && (
-                  <div>
-                    <PublicComponent />
-                  </div>
-                )}
-
-              {tab === 'apps' && (
-                <div>
-                  <AppsComponent
-                    canManageApps={
-                      !!user?.tier?.public_api &&
-                      isGeneral &&
-                      showLogout &&
-                      user?.role !== 'USER'
-                    }
-                  />
-                </div>
-              )}
+      <div className="relative bg-newBgColorInner flex-1 min-w-0 flex-col flex p-[20px] mobile:p-[12px] gap-[12px]">
+        {activeTab.preview && (
+          <section className="flex flex-1 flex-col gap-[16px]">
+            <div>
+              <h2 className="text-xl font-semibold">{activeTab.label}</h2>
+              <p className="mt-[4px] text-textItemBlur">{activeTab.preview.description}</p>
             </div>
-          </form>
-        </FormProvider>
+            <div className="relative flex min-h-[240px] flex-1 flex-col rounded-[8px] border border-newBgLineColor bg-boxHover p-[16px]">
+              <span aria-disabled="true" className="self-start rounded-[8px] border border-newBgLineColor px-[12px] py-[8px] text-textItemBlur">
+                {activeTab.preview.action}
+              </span>
+              <div className="absolute inset-0 flex items-center justify-center rounded-[8px] p-[16px] text-center before:absolute before:inset-0 before:rounded-[inherit] before:bg-newBgColorInner before:opacity-70">
+                <div className="relative flex max-w-[380px] flex-col items-center gap-[12px] rounded-[8px] border border-newBgLineColor bg-newBgColorInner p-[16px]">
+                  <p>
+                    {canManageBilling
+                      ? t('settings_paid_feature', 'Upgrade your subscription to use this feature.')
+                      : t('settings_paid_feature_contact_admin', 'Ask a workspace admin to upgrade the subscription to use this feature.')}
+                  </p>
+                  {canManageBilling && (
+                    <Link
+                      href="/billing"
+                      onClick={getRef ? close : undefined}
+                      className="rounded-[8px] bg-btnPrimary px-[16px] py-[10px] font-medium text-white hover:bg-btnPrimary/85"
+                    >
+                      {t('settings_go_to_subscription', 'Go to subscription')}
+                    </Link>
+                  )}
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+        {!activeTab.preview && (
+          <FormProvider {...form}>
+            <form onSubmit={form.handleSubmit(submit)}>
+              {!!getRef && (
+                <button type="submit" className="hidden" ref={getRef}></button>
+              )}
+              <div
+                className={clsx(
+                  'w-full mx-auto gap-[24px] flex flex-col relative',
+                  !getRef && 'rounded-[4px]'
+                )}
+              >
+                {tab === 'global_settings' && (
+                  <div>
+                    <GlobalSettings />
+                  </div>
+                )}
+                {tab === 'teams' &&
+                  !!user?.tier?.team_members &&
+                  isGeneral &&
+                  user?.role !== 'USER' && (
+                    <div>
+                      <TeamsComponent />
+                    </div>
+                  )}
+
+                {tab === 'webhooks' && !!user?.tier?.webhooks && (
+                  <div>
+                    <Webhooks />
+                  </div>
+                )}
+
+                {tab === 'autopost' && !!user?.tier?.autoPost && (
+                  <div>
+                    <Autopost />
+                  </div>
+                )}
+
+                {tab === 'sets' && user?.tier.current !== 'FREE' && (
+                  <div>
+                    <Sets />
+                  </div>
+                )}
+
+                {tab === 'signatures' && user?.tier.current !== 'FREE' && (
+                  <div>
+                    <SignaturesComponent />
+                  </div>
+                )}
+
+                {tab === 'integrations' && (
+                  <div>
+                    <ThirdPartyComponent />
+                  </div>
+                )}
+
+                {tab === 'plugs' && (
+                  <div>
+                    <Plugs />
+                  </div>
+                )}
+
+                {tab === 'agents' &&
+                  !!user?.tier?.public_api &&
+                  isGeneral &&
+                  showLogout &&
+                  user?.role !== 'USER' && (
+                    <div>
+                      <PublicComponent />
+                    </div>
+                  )}
+
+                {tab === 'apps' && (
+                  <div>
+                    <AppsComponent
+                      canManageApps={
+                        !!user?.tier?.public_api &&
+                        isGeneral &&
+                        showLogout &&
+                        user?.role !== 'USER'
+                      }
+                    />
+                  </div>
+                )}
+              </div>
+            </form>
+          </FormProvider>
+        )}
       </div>
     </>
   );
