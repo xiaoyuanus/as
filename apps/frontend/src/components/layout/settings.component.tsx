@@ -37,7 +37,7 @@ import { Plugs } from '@gitroom/frontend/components/plugs/plugs';
 export const SettingsPopup: FC<{
   getRef?: Ref<any>;
 }> = (props) => {
-  const { isGeneral } = useVariables();
+  const { isGeneral, billingEnabled } = useVariables();
   const { getRef } = props;
   const fetch = useFetch();
   const toast = useToaster();
@@ -84,6 +84,10 @@ export const SettingsPopup: FC<{
   }, []);
 
   const t = useT();
+  const canManageBilling =
+    billingEnabled &&
+    !user?.isLifetime &&
+    (user?.role === 'ADMIN' || user?.role === 'SUPERADMIN');
   const list = useMemo(() => {
     const arr = [];
     arr.push({ tab: 'global_settings', label: t('global_settings', 'Global Settings') });
@@ -153,6 +157,15 @@ export const SettingsPopup: FC<{
               {label}
             </div>
           ))}
+          {canManageBilling && (
+            <Link
+              href="/billing"
+              onClick={getRef ? close : undefined}
+              className="flex min-h-[52px] items-center rounded-[8px] ps-[16px] pe-[8px] hover:bg-boxHover mobile:min-h-0 mobile:shrink-0 mobile:whitespace-nowrap mobile:px-[12px] mobile:py-[8px]"
+            >
+              {t('billing_and_subscription', 'Billing & Subscription')}
+            </Link>
+          )}
         </div>
         <div>
           {showLogout && (
