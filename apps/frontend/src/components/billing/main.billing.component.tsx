@@ -9,8 +9,7 @@ import ReactLoading from '@gitroom/frontend/components/layout/loading';
 import { deleteDialog } from '@gitroom/react/helpers/delete.dialog';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import clsx from 'clsx';
-import { capitalize } from 'lodash';
-import { pricing } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
+import { pricing, webMonthlyPlans, webPlanLabels } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 import { FAQComponent } from '@gitroom/frontend/components/billing/faq.component';
 import { useBillingFeatures } from '@gitroom/frontend/components/billing/first.billing.component';
 import { BillingHistory } from '@gitroom/frontend/components/billing/billing.history.component';
@@ -238,14 +237,13 @@ const planButton = {
 const PlanCard: FC<{
   name: string;
   price: number;
-  yearly: boolean;
   current: boolean;
   action: PlanAction;
   loading: boolean;
   disabled: boolean;
   note?: React.ReactNode;
 }> = (props) => {
-  const { name, price, yearly, current, action, loading, disabled, note } =
+  const { name, price, current, action, loading, disabled, note } =
     props;
   const t = useT();
   const features = useBillingFeatures(name);
@@ -277,7 +275,7 @@ const PlanCard: FC<{
         />
       ))}
       <div className="flex items-center justify-between gap-[8px] min-h-[26px]">
-        <div className="text-[18px] font-[600]">{capitalize(name)}</div>
+        <div className="text-[18px] font-[600]">{webPlanLabels[name] ?? name}</div>
         {current && (
           <div className="flex items-center gap-[6px] h-[26px] px-[10px] rounded-full bg-white/15 text-[12px] font-[600] uppercase whitespace-nowrap">
             <span className="w-[6px] h-[6px] rounded-full bg-[#32D583]" />
@@ -287,7 +285,7 @@ const PlanCard: FC<{
       </div>
       <div className="flex items-baseline gap-[6px]">
         <div className="text-[40px] leading-[48px] font-[600] tracking-tight">
-          ${price}
+          ${price.toFixed(2)}
         </div>
         <div
           className={clsx(
@@ -295,9 +293,7 @@ const PlanCard: FC<{
             current ? 'text-white/70' : 'text-textItemBlur'
           )}
         >
-          {yearly
-            ? t('billing_per_year', '/ year')
-            : t('billing_per_month', '/ month')}
+          {t('billing_per_month', '/ month')}
         </div>
       </div>
       <div className="relative flex flex-col mb-[8px]">
@@ -472,25 +468,7 @@ export const MainBillingComponent: FC<{
   const [loading, setLoading] = useState<boolean>(false);
   // which button started the request, so only that one shows a spinner
   const [clicked, setClicked] = useState('');
-  const [period, setPeriod] = useState<'MONTHLY' | 'YEARLY'>(
-    subscription?.period || 'MONTHLY'
-  );
-  const [monthlyOrYearly, setMonthlyOrYearly] = useState<'on' | 'off'>(
-    period === 'MONTHLY' ? 'off' : 'on'
-  );
-  const [initialChannels, setInitialChannels] = useState(
-    sub?.totalChannels || 1
-  );
   useEffect(() => {
-    if (initialChannels !== sub?.totalChannels) {
-      setInitialChannels(sub?.totalChannels || 1);
-    }
-    if (period !== sub?.period) {
-      setPeriod(sub?.period || 'MONTHLY');
-      setMonthlyOrYearly(
-        (sub?.period || 'MONTHLY') === 'MONTHLY' ? 'off' : 'on'
-      );
-    }
     setSubscription(sub);
   }, [sub]);
   const loadCredits = useLoadCredits();
@@ -526,18 +504,11 @@ export const MainBillingComponent: FC<{
     const { portal } = await (await fetch('/billing/portal')).json();
     window.location.href = portal;
   }, []);
-  const currentPackage = useMemo(() => {
-    if (!subscription) {
-      return 'FREE';
-    }
-    if (period === 'YEARLY' && monthlyOrYearly === 'off') {
-      return '';
-    }
-    if (period === 'MONTHLY' && monthlyOrYearly === 'on') {
-      return '';
-    }
-    return subscription?.subscriptionTier;
-  }, [subscription, initialChannels, monthlyOrYearly, period]);
+  const currentPackage = subscription
+    ? subscription.period === 'MONTHLY'
+      ? subscription.subscriptionTier
+      : ''
+    : 'FREE';
   const moveToCheckout = useCallback(
     (billing: 'STANDARD' | 'PRO' | 'FREE', reactivate = false) =>
       async () => {
@@ -684,7 +655,7 @@ export const MainBillingComponent: FC<{
           await fetch('/billing/subscribe', {
             method: 'POST',
             body: JSON.stringify({
-              period: monthlyOrYearly === 'on' ? 'YEARLY' : 'MONTHLY',
+              period: 'MONTHLY',
               utm,
               billing,
               ...(dub ? { dub } : {}),
@@ -711,7 +682,7 @@ export const MainBillingComponent: FC<{
           await track(TrackEnum.InitiateCheckout, {
             value:
               pricing[billing][
-                monthlyOrYearly === 'on' ? 'year_price' : 'month_price'
+                'month_price'
               ],
             currency: 'USD',
           });
@@ -737,7 +708,6 @@ export const MainBillingComponent: FC<{
               return;
             }
           }
-          setPeriod(monthlyOrYearly === 'on' ? 'YEARLY' : 'MONTHLY');
           setSubscription((subs) => ({
             ...subs!,
             subscriptionTier: billing,
@@ -757,13 +727,13 @@ export const MainBillingComponent: FC<{
           mutate('/billing/renewal');
           showConfirmedPlan(
             billing,
-            monthlyOrYearly === 'on' ? 'YEARLY' : 'MONTHLY'
+            'MONTHLY'
           );
           toast.show('Subscription updated successfully');
         }
         setLoading(false);
       },
-    [monthlyOrYearly, subscription, user, utm, paymentAction, renewal]
+    [subscription, user, utm, paymentAction, renewal]
   );
   if (user?.isLifetime) {
     router.replace('/');
@@ -793,10 +763,9 @@ export const MainBillingComponent: FC<{
       </div>
     );
   }
-  const yearly = monthlyOrYearly === 'on';
   const tiers = Object.keys(pricing);
   const currentTier = subscription?.subscriptionTier || 'FREE';
-  const plans = tiers.filter((name) => !isGeneral || name !== 'FREE');
+  const plans = isGeneral ? [...webMonthlyPlans] : ['FREE', ...webMonthlyPlans];
 
   const planAction = (name: string): PlanAction => {
     if (currentPackage === name && subscription?.cancelAt) {
@@ -835,8 +804,6 @@ export const MainBillingComponent: FC<{
         ? t('billing_upgrade', 'Upgrade')
         : direction < 0
         ? t('billing_downgrade', 'Downgrade')
-        : yearly
-        ? t('billing_switch_to_yearly', 'Switch to yearly')
         : t('billing_switch_to_monthly', 'Switch to monthly'),
       onClick: moveToCheckout(name as 'STANDARD' | 'PRO'),
       variant: !!subscription && direction < 0 ? 'simple' : 'primary',
@@ -867,29 +834,6 @@ export const MainBillingComponent: FC<{
             )}
           </div>
         </div>
-        <div className="flex p-[4px] border border-newTableBorder rounded-[8px] text-[14px] font-[500] select-none">
-          <div
-            onClick={() => setMonthlyOrYearly('off')}
-            className={clsx(
-              'h-[34px] px-[16px] rounded-[6px] flex items-center justify-center mobile:flex-1',
-              !yearly ? 'bg-boxFocused text-textItemFocused' : 'cursor-pointer'
-            )}
-          >
-            {t('billing_monthly', 'Monthly')}
-          </div>
-          <div
-            onClick={() => setMonthlyOrYearly('on')}
-            className={clsx(
-              'h-[34px] px-[16px] rounded-[6px] flex items-center justify-center gap-[8px] mobile:flex-1',
-              yearly ? 'bg-boxFocused text-textItemFocused' : 'cursor-pointer'
-            )}
-          >
-            {t('billing_yearly', 'Yearly')}
-            <div className="bg-[#AA0FA4] text-white text-[12px] px-[6px] rounded-[4px]">
-              {t('billing_20_percent_off', '20% Off')}
-            </div>
-          </div>
-        </div>
       </div>
       {subscription?.cancelAt && isGeneral && (
         <div className="flex items-center gap-[12px] rounded-[12px] border border-[#FFAC30]/30 bg-[#FFAC30]/10 px-[16px] py-[12px] text-[14px]">
@@ -912,8 +856,7 @@ export const MainBillingComponent: FC<{
       )}
       <div
         className={clsx(
-          'grid gap-[16px] tablet:grid-cols-2 mobile:!grid-cols-1',
-          plans.length > 4 ? 'grid-cols-5' : 'grid-cols-4'
+          'grid gap-[16px] grid-cols-2 mobile:!grid-cols-1'
         )}
       >
         {plans.map((name) => {
@@ -922,10 +865,7 @@ export const MainBillingComponent: FC<{
             <PlanCard
               key={name}
               name={name}
-              price={
-                yearly ? pricing[name].year_price : pricing[name].month_price
-              }
-              yearly={yearly}
+              price={pricing[name].month_price}
               current={currentPackage === name}
               action={{
                 ...action,
@@ -941,7 +881,7 @@ export const MainBillingComponent: FC<{
                 currentPackage !== name &&
                 name !== 'FREE' && (
                   <Prorate
-                    period={yearly ? 'YEARLY' : 'MONTHLY'}
+                    period="MONTHLY"
                     pack={name as 'STANDARD' | 'PRO'}
                   />
                 )

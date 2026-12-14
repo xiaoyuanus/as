@@ -21,6 +21,15 @@ export interface PricingInnerInterface {
 export interface PricingInterface {
   [key: string]: PricingInnerInterface;
 }
+export const webMonthlyPlans = ['STANDARD', 'PRO'] as const;
+export const webPlanLabels: Record<string, string> = {
+  FREE: 'Free',
+  STANDARD: 'Standard',
+  TEAM: 'Team',
+  PRO: 'Premium',
+  ULTIMATE: 'Ultimate',
+};
+
 export const pricing: PricingInterface = {
   FREE: {
     current: 'FREE',
@@ -44,23 +53,23 @@ export const pricing: PricingInterface = {
   },
   STANDARD: {
     current: 'STANDARD',
-    month_price: 29,
+    month_price: 11.99,
     year_price: 278,
     channel: 5,
-    posts_per_month: 1000000,
-    image_generation_count: 20,
+    posts_per_month: 100,
+    image_generation_count: 0,
     team_members: false,
-    ai: true,
+    ai: false,
     community_features: false,
     featured_by_gitroom: false,
     import_from_channels: true,
     image_generator: false,
-    public_api: true,
+    public_api: false,
     webhooks: 2,
     autoPost: false,
-    generate_videos: 3,
-    clipping_minutes: 60,
-    automation_runs: 1000,
+    generate_videos: 0,
+    clipping_minutes: 0,
+    automation_runs: 0,
   },
   TEAM: {
     current: 'TEAM',
@@ -84,22 +93,22 @@ export const pricing: PricingInterface = {
   },
   PRO: {
     current: 'PRO',
-    month_price: 49,
+    month_price: 29.99,
     year_price: 470,
-    channel: 30,
-    posts_per_month: 1000000,
-    image_generation_count: 300,
+    channel: 15,
+    posts_per_month: 500,
+    image_generation_count: 0,
     community_features: true,
     team_members: true,
     featured_by_gitroom: true,
-    ai: true,
+    ai: false,
     import_from_channels: true,
-    image_generator: true,
+    image_generator: false,
     public_api: true,
     webhooks: 30,
     autoPost: true,
-    generate_videos: 30,
-    clipping_minutes: 300,
+    generate_videos: 0,
+    clipping_minutes: 0,
     automation_runs: 10000,
   },
   ULTIMATE: {

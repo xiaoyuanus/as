@@ -19,6 +19,10 @@ services:
       NOT_SECURED: ${POSTIZ_ALLOW_HTTP:-}
       DATABASE_URL: postgresql://postiz-user:${POSTIZ_DB_PASSWORD:?}@postiz-postgres:5432/postiz-db-local
       JWT_SECRET: ${POSTIZ_JWT_SECRET:?}
+      STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY:-}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_SIGNING_KEY: ${STRIPE_SIGNING_KEY:-}
+      PLAUSIBLE_DOMAIN: ${PLAUSIBLE_DOMAIN:-}
     volumes:
       - ${POSTIZ_RELEASE_DIR:?}:/app
       - ${POSTIZ_RELEASE_DIR:?}/var/docker/nginx.conf:/etc/nginx/nginx.conf:ro

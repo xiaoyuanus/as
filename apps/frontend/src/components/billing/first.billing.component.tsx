@@ -20,8 +20,7 @@ import { AttachToFeedbackIcon } from '@gitroom/frontend/components/new-layout/se
 import NotificationComponent from '@gitroom/frontend/components/notifications/notification.component';
 import dynamic from 'next/dynamic';
 import { LogoTextComponent } from '@gitroom/frontend/components/ui/logo-text.component';
-import { pricing } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
-import { capitalize } from 'lodash';
+import { pricing, webMonthlyPlans, webPlanLabels } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 import clsx from 'clsx';
 import { LoadingComponent } from '@gitroom/frontend/components/layout/loading';
 import { CheckIconComponent } from '@gitroom/frontend/components/ui/check.icon.component';
@@ -65,7 +64,7 @@ export const FirstBillingComponent = () => {
   const [stripe, setStripe] = useState<null | Promise<Stripe>>(null);
   const [stripeFailed, setStripeFailed] = useState(false);
   const [tier, setTier] = useState('STANDARD');
-  const [period, setPeriod] = useState('MONTHLY');
+  const period = 'MONTHLY';
   const modals = useModals();
   const fetch = useFetch();
   const { mutate } = useSWRConfig();
@@ -86,7 +85,7 @@ export const FirstBillingComponent = () => {
     }
     checkoutTracked.current = true;
     track(TrackEnum.InitiateCheckout, {
-      value: pricing[tier][period === 'MONTHLY' ? 'month_price' : 'year_price'],
+      value: pricing[tier].month_price,
       currency: 'USD',
     });
   }, [track, tier, period]);
@@ -149,11 +148,6 @@ export const FirstBillingComponent = () => {
       mutate('/user/self');
     }
   }, [data?.blocked, mutate]);
-
-  const price = useMemo(
-    () => Object.entries(pricing).filter(([key, value]) => key !== 'FREE'),
-    []
-  );
 
   const JoinOver = () => {
     return (
@@ -252,7 +246,7 @@ export const FirstBillingComponent = () => {
             <EmbeddedBilling
               stripe={stripe}
               secret={data.client_secret}
-              showCoupon={period === 'MONTHLY'}
+              showCoupon={false}
               autoApplyCoupon={data.auto_apply_coupon}
               onSubmit={trackCheckout}
             />
@@ -269,67 +263,30 @@ export const FirstBillingComponent = () => {
               <div className="flex-1 text-[24px] font-[700]">
                 {t('billing_choose_plan', 'Choose a Plan')}
               </div>
-              <div className="h-[44px] px-[6px] mobile:px-0 flex items-center justify-center mobile:justify-start gap-[12px] border border-newColColor rounded-[12px] select-none">
-                <div
-                  className={clsx(
-                    'h-[32px] mobile:flex-1 rounded-[6px] text-[16px] px-[12px] flex justify-center items-center',
-                    period === 'MONTHLY'
-                      ? 'bg-boxFocused text-textItemFocused'
-                      : 'cursor-pointer'
-                  )}
-                  onClick={() => setPeriod('MONTHLY')}
-                >
-                  {t('billing_monthly', 'Monthly')}
-                </div>
-                <div
-                  className={clsx(
-                    'gap-[10px] h-[32px] mobile:flex-1 rounded-[6px] text-[16px] px-[12px] flex justify-center items-center',
-                    period === 'YEARLY'
-                      ? 'bg-boxFocused text-textItemFocused'
-                      : 'cursor-pointer'
-                  )}
-                  onClick={() => setPeriod('YEARLY')}
-                >
-                  <div>{t('billing_yearly', 'Yearly')}</div>
-                  <div className="bg-[#AA0FA4] text-[white] px-[8px] rounded-[4px] mobile:hidden">
-                    {t('billing_20_percent_off', '20% Off')}
-                  </div>
-                </div>
-              </div>
             </div>
-            <div className="grid grid-cols-2 gap-[8px] mobile:!grid-cols-2 tablet:grid-cols-4">
-              {price.map(
-                ([key, value]) => (
-                  <div
-                    onClick={() => setTier(key)}
-                    key={key}
-                    className={clsx(
-                      'cursor-pointer select-none w-[266px] h-[138px] tablet:w-full tablet:h-[124px] p-[24px] tablet:p-[15px] rounded-[20px] flex flex-col',
-                      key === tier
-                        ? 'border-[1.5px] border-[#618DFF]'
-                        : 'border-[1.5px] border-newColColor'
-                    )}
-                  >
-                    <div className="text-[20px] mobile:text-[18px] font-[500]">
-                      {capitalize(key)}
-                    </div>
-                    <div className="text-[24px] mobile:text-[18px] font-[400]">
-                      <span className="text-[44px] mobile:text-[30px] font-[600]">
-                        $
-                        {
-                          value[
-                            period === 'MONTHLY' ? 'month_price' : 'year_price'
-                          ]
-                        }
-                      </span>{' '}
-                      {period === 'MONTHLY'
-                        ? t('billing_per_month', '/ month')
-                        : t('billing_per_year', '/ year')}
-                    </div>
-                  </div>
-                ),
-                []
-              )}
+            <div className="grid grid-cols-2 gap-[8px]">
+              {webMonthlyPlans.map((key) => (
+                <button
+                  type="button"
+                  onClick={() => setTier(key)}
+                  key={key}
+                  aria-pressed={key === tier}
+                  className={clsx(
+                    'cursor-pointer select-none min-w-0 h-[124px] p-[24px] tablet:p-[15px] rounded-[20px] flex flex-col border-[1.5px]',
+                    key === tier ? 'border-btnPrimary' : 'border-newColColor'
+                  )}
+                >
+                  <span className="text-[20px] mobile:text-[18px] font-[500]">
+                    {webPlanLabels[key]}
+                  </span>
+                  <span className="text-[18px]">
+                    <span className="text-[32px] mobile:text-[24px] font-[600]">
+                      ${pricing[key].month_price.toFixed(2)}
+                    </span>{' '}
+                    {t('billing_per_month', '/ month')}
+                  </span>
+                </button>
+              ))}
             </div>
             <div className="flex flex-col mt-[54px] gap-[24px] tablet:mt-[40px]">
               <div className="text-[24px] font-[700]">

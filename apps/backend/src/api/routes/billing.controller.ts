@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -29,6 +30,7 @@ import {
   Sections,
 } from '@gitroom/backend/services/auth/permissions/permission.exception.class';
 import dayjs from 'dayjs';
+import { webMonthlyPlans } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 
 @ApiTags('Billing')
 @Controller('/billing')
@@ -44,6 +46,15 @@ export class BillingController {
   // default when it has none) handles the action.
   private provider(org: Organization) {
     return this._paymentService.getProviderForOrganization(org.id, 'web');
+  }
+
+  private assertAvailableWebPlan(body: BillingSubscribeDto) {
+    if (
+      body.period !== 'MONTHLY' ||
+      !webMonthlyPlans.some((plan) => plan === body.billing)
+    ) {
+      throw new BadRequestException('Select an available monthly plan.');
+    }
   }
 
   private async assertNoOtherSubscribedAccount(user: User) {
@@ -116,6 +127,7 @@ export class BillingController {
     @Body() body: BillingSubscribeDto,
     @Req() req: Request
   ) {
+    this.assertAvailableWebPlan(body);
     if (await this.assertNoOtherSubscribedAccount(user)) {
       return { blocked: true };
     }
@@ -138,6 +150,7 @@ export class BillingController {
     @Body() body: BillingSubscribeDto,
     @Req() req: Request
   ) {
+    this.assertAvailableWebPlan(body);
     if (await this.assertNoOtherSubscribedAccount(user)) {
       return { blocked: true };
     }
@@ -245,6 +258,7 @@ export class BillingController {
     @GetOrgFromRequest() org: Organization,
     @Body() body: BillingSubscribeDto
   ) {
+    this.assertAvailableWebPlan(body);
     return (await this.provider(org)).prorate(org.id, body);
   }
 
