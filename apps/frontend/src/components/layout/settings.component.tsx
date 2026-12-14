@@ -186,27 +186,12 @@ export const SettingsPopup: FC<{
         </div>
       </div>
       <div className="relative bg-newBgColorInner flex-1 min-w-0 flex-col flex p-[20px] mobile:p-[12px] gap-[12px]">
-        {activeTab.locked && (
-          <div className="flex flex-wrap items-center justify-between gap-[12px] rounded-[8px] border border-newBgLineColor px-[14px] py-[10px]">
-            <p>
-              {canManageBilling
-                ? t('settings_paid_feature', 'Upgrade your subscription to use this feature.')
-                : t('settings_paid_feature_contact_admin', 'Ask a workspace admin to upgrade the subscription to use this feature.')}
-            </p>
-            {canManageBilling && (
-              <Link
-                href="/billing"
-                onClick={getRef ? close : undefined}
-                className="rounded-[8px] bg-btnPrimary px-[16px] py-[10px] font-medium text-white hover:bg-btnPrimary/85"
-              >
-                {t('settings_go_to_subscription', 'Go to subscription')}
-              </Link>
-            )}
-          </div>
-        )}
-        <div className="relative flex-1">
+        <div className={clsx('relative flex-1', activeTab.locked && 'isolate min-h-[160px]')}>
           <FormProvider {...form}>
-            <form inert={activeTab.locked} onSubmit={activeTab.locked ? undefined : form.handleSubmit(submit)}>
+            <form
+              inert={activeTab.locked}
+              onSubmit={activeTab.locked ? undefined : form.handleSubmit(submit)}
+            >
               {!!getRef && !activeTab.locked && (
                 <button type="submit" className="hidden" ref={getRef}></button>
               )}
@@ -257,7 +242,24 @@ export const SettingsPopup: FC<{
             </form>
           </FormProvider>
           {activeTab.locked && (
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[8px] bg-black/[0.035] dark:bg-white/[0.05]" />
+            <div className="pointer-events-none absolute inset-0 z-10 rounded-[8px] bg-neutral-500/15 p-[12px] ring-1 ring-inset ring-black/15 backdrop-blur-[1px] dark:ring-white/15">
+              <div className="sticky top-[12px] ms-auto flex w-fit max-w-full flex-wrap items-center gap-[12px] rounded-[10px] border border-newBgLineColor bg-newBgColorInner px-[14px] py-[10px] shadow-md">
+                <p className="text-sm">
+                  {canManageBilling
+                    ? t('settings_paid_feature', 'Upgrade your subscription to use this feature.')
+                    : t('settings_paid_feature_contact_admin', 'Ask a workspace admin to upgrade the subscription to use this feature.')}
+                </p>
+                {canManageBilling && (
+                  <Link
+                    href="/billing"
+                    onClick={getRef ? close : undefined}
+                    className="pointer-events-auto rounded-[8px] bg-btnPrimary px-[16px] py-[10px] font-medium text-white hover:bg-btnPrimary/85"
+                  >
+                    {t('settings_go_to_subscription', 'Go to subscription')}
+                  </Link>
+                )}
+              </div>
+            </div>
           )}
         </div>
       </div>
