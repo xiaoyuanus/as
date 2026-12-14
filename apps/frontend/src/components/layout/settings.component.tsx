@@ -89,60 +89,26 @@ export const SettingsPopup: FC<{
     !user?.isLifetime &&
     (user?.role === 'ADMIN' || user?.role === 'SUPERADMIN');
   const list = useMemo(() => {
-    const tabs: {
-      tab: string;
-      label: string;
-      preview?: { description: string; action: string };
-    }[] = [
+    const tabs: { tab: string; label: string; locked?: boolean }[] = [
       { tab: 'global_settings', label: t('global_settings', 'Global Settings') },
     ];
-    const addPaidTab = (
-      tab: string,
-      label: string,
-      available: boolean,
-      description: string,
-      action: string
-    ) => {
+    const addPaidTab = (tab: string, label: string, available: boolean) => {
       if (available || billingEnabled) {
-        tabs.push({ tab, label, preview: available ? undefined : { description, action } });
+        tabs.push({ tab, label, locked: !available });
       }
     };
 
     if (isGeneral && user?.role !== 'USER') {
       if (showLogout) {
-        addPaidTab(
-          'agents', t('agents_dev', 'Agents / Dev'), !!user?.tier?.public_api,
-          t('settings_agents_preview', 'Connect an AI agent or use the workspace API to manage posts.'),
-          t('connect_your_ai_agent', 'Connect Your AI Agent')
-        );
+        addPaidTab('agents', t('agents_dev', 'Agents / Dev'), !!user?.tier?.public_api);
       }
-      addPaidTab(
-        'teams', t('teams', 'Teams'), !!user?.tier?.team_members,
-        t('invite_your_assistant_or_team_member_to_manage_your_account', 'Invite your assistant or team member to manage your account'),
-        t('add_another_member', 'Add another member')
-      );
+      addPaidTab('teams', t('teams', 'Teams'), !!user?.tier?.team_members);
     }
-    addPaidTab(
-      'webhooks', t('webhooks_1', 'Webhooks'), !!user?.tier?.webhooks,
-      t('settings_webhooks_preview', 'Send publishing events to another app or service.'),
-      t('settings_add_webhook', 'Add a webhook')
-    );
-    addPaidTab(
-      'autopost', t('auto_post', 'Auto Post'), !!user?.tier?.autoPost,
-      t('settings_autopost_preview', 'Create rules to automatically generate and schedule posts.'),
-      t('add_autopost_title', 'Add Auto Post')
-    );
+    addPaidTab('webhooks', t('webhooks_1', 'Webhooks'), !!user?.tier?.webhooks);
+    addPaidTab('autopost', t('auto_post', 'Auto Post'), !!user?.tier?.autoPost);
     const hasPaidTier = !!user?.tier && user.tier.current !== 'FREE';
-    addPaidTab(
-      'sets', t('sets', 'Sets'), hasPaidTier,
-      t('settings_sets_preview', 'Save groups of channels to select them together when composing posts.'),
-      t('settings_add_set', 'Add a set')
-    );
-    addPaidTab(
-      'signatures', t('signatures', 'Signatures'), hasPaidTier,
-      t('you_can_add_signatures_to_your_account_to_be_used_in_your_posts', 'You can add signatures to your account to be used in your posts.'),
-      t('add_a_signature', 'Add a signature')
-    );
+    addPaidTab('sets', t('sets', 'Sets'), hasPaidTier);
+    addPaidTab('signatures', t('signatures', 'Signatures'), hasPaidTier);
     tabs.push(
       { tab: 'integrations', label: t('integrations', 'Integrations') },
       { tab: 'plugs', label: t('plugs', 'Plugs') },
@@ -163,11 +129,12 @@ export const SettingsPopup: FC<{
     <>
       <div className="bg-newBgColorInner p-[20px] mobile:p-[12px] flex flex-col transition-all w-[260px] mobile:w-full">
         <div className="flex flex-1 flex-col gap-[15px] mobile:flex-row mobile:gap-[8px] mobile:overflow-x-auto mobile:pb-[6px] scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor">
-          {list.map(({ tab: tabKey, label, preview }) => (
+          {list.map(({ tab: tabKey, label, locked }) => (
             <button
               key={tabKey}
               type="button"
               aria-pressed={tabKey === tab}
+              aria-label={locked ? `${label} · ${t('settings_subscription_required', 'Subscription required')}` : undefined}
               className={clsx(
                 'cursor-pointer flex items-center gap-[12px] group/profile hover:bg-boxHover rounded-e-[8px] mobile:shrink-0 mobile:whitespace-nowrap mobile:rounded-[8px] mobile:px-[12px] mobile:py-[8px]',
                 tabKey === tab && 'bg-boxHover'
@@ -183,10 +150,20 @@ export const SettingsPopup: FC<{
                 <SVGLine />
               </span>
               {label}
-              {preview && (
-                <span className="ms-auto me-[8px] shrink-0 rounded-full border border-btnPrimary/30 bg-btnPrimary/10 px-[8px] py-[2px] text-xs font-medium">
-                  {t('paid', 'Paid')}
-                </span>
+              {locked && (
+                <svg
+                  aria-hidden="true"
+                  className="ms-auto me-[8px] h-[15px] w-[15px] shrink-0 text-textItemBlur"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <rect x="5" y="10" width="14" height="11" rx="2" />
+                  <path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3" />
+                </svg>
               )}
             </button>
           ))}
@@ -209,41 +186,28 @@ export const SettingsPopup: FC<{
         </div>
       </div>
       <div className="relative bg-newBgColorInner flex-1 min-w-0 flex-col flex p-[20px] mobile:p-[12px] gap-[12px]">
-        {activeTab.preview && (
-          <section className="flex flex-1 flex-col gap-[16px]">
-            <div>
-              <h2 className="text-xl font-semibold">{activeTab.label}</h2>
-              <p className="mt-[4px] text-textItemBlur">{activeTab.preview.description}</p>
-            </div>
-            <div className="relative flex min-h-[240px] flex-1 flex-col rounded-[8px] border border-newBgLineColor bg-boxHover p-[16px]">
-              <span aria-disabled="true" className="self-start rounded-[8px] border border-newBgLineColor px-[12px] py-[8px] text-textItemBlur">
-                {activeTab.preview.action}
-              </span>
-              <div className="absolute inset-0 flex items-center justify-center rounded-[8px] p-[16px] text-center before:absolute before:inset-0 before:rounded-[inherit] before:bg-newBgColorInner before:opacity-70">
-                <div className="relative flex max-w-[380px] flex-col items-center gap-[12px] rounded-[8px] border border-newBgLineColor bg-newBgColorInner p-[16px]">
-                  <p>
-                    {canManageBilling
-                      ? t('settings_paid_feature', 'Upgrade your subscription to use this feature.')
-                      : t('settings_paid_feature_contact_admin', 'Ask a workspace admin to upgrade the subscription to use this feature.')}
-                  </p>
-                  {canManageBilling && (
-                    <Link
-                      href="/billing"
-                      onClick={getRef ? close : undefined}
-                      className="rounded-[8px] bg-btnPrimary px-[16px] py-[10px] font-medium text-white hover:bg-btnPrimary/85"
-                    >
-                      {t('settings_go_to_subscription', 'Go to subscription')}
-                    </Link>
-                  )}
-                </div>
-              </div>
-            </div>
-          </section>
+        {activeTab.locked && (
+          <div className="flex flex-wrap items-center justify-between gap-[12px] rounded-[8px] border border-newBgLineColor px-[14px] py-[10px]">
+            <p>
+              {canManageBilling
+                ? t('settings_paid_feature', 'Upgrade your subscription to use this feature.')
+                : t('settings_paid_feature_contact_admin', 'Ask a workspace admin to upgrade the subscription to use this feature.')}
+            </p>
+            {canManageBilling && (
+              <Link
+                href="/billing"
+                onClick={getRef ? close : undefined}
+                className="rounded-[8px] bg-btnPrimary px-[16px] py-[10px] font-medium text-white hover:bg-btnPrimary/85"
+              >
+                {t('settings_go_to_subscription', 'Go to subscription')}
+              </Link>
+            )}
+          </div>
         )}
-        {!activeTab.preview && (
+        <div className="relative flex-1">
           <FormProvider {...form}>
-            <form onSubmit={form.handleSubmit(submit)}>
-              {!!getRef && (
+            <form inert={activeTab.locked} onSubmit={activeTab.locked ? undefined : form.handleSubmit(submit)}>
+              {!!getRef && !activeTab.locked && (
                 <button type="submit" className="hidden" ref={getRef}></button>
               )}
               <div
@@ -257,38 +221,11 @@ export const SettingsPopup: FC<{
                     <GlobalSettings />
                   </div>
                 )}
-                {tab === 'teams' &&
-                  !!user?.tier?.team_members &&
-                  isGeneral &&
-                  user?.role !== 'USER' && (
-                    <div>
-                      <TeamsComponent />
-                    </div>
-                  )}
-
-                {tab === 'webhooks' && !!user?.tier?.webhooks && (
-                  <div>
-                    <Webhooks />
-                  </div>
-                )}
-
-                {tab === 'autopost' && !!user?.tier?.autoPost && (
-                  <div>
-                    <Autopost />
-                  </div>
-                )}
-
-                {tab === 'sets' && user?.tier.current !== 'FREE' && (
-                  <div>
-                    <Sets />
-                  </div>
-                )}
-
-                {tab === 'signatures' && user?.tier.current !== 'FREE' && (
-                  <div>
-                    <SignaturesComponent />
-                  </div>
-                )}
+                {tab === 'teams' && <TeamsComponent preview={activeTab.locked} />}
+                {tab === 'webhooks' && <Webhooks />}
+                {tab === 'autopost' && <Autopost />}
+                {tab === 'sets' && <Sets />}
+                {tab === 'signatures' && <SignaturesComponent />}
 
                 {tab === 'integrations' && (
                   <div>
@@ -302,15 +239,7 @@ export const SettingsPopup: FC<{
                   </div>
                 )}
 
-                {tab === 'agents' &&
-                  !!user?.tier?.public_api &&
-                  isGeneral &&
-                  showLogout &&
-                  user?.role !== 'USER' && (
-                    <div>
-                      <PublicComponent />
-                    </div>
-                  )}
+                {tab === 'agents' && <PublicComponent preview={activeTab.locked} />}
 
                 {tab === 'apps' && (
                   <div>
@@ -327,7 +256,10 @@ export const SettingsPopup: FC<{
               </div>
             </form>
           </FormProvider>
-        )}
+          {activeTab.locked && (
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 rounded-[8px] bg-black/[0.035] dark:bg-white/[0.05]" />
+          )}
+        </div>
       </div>
     </>
   );

@@ -724,8 +724,9 @@ const CliSection = ({ apiKey }: { apiKey: string }) => {
   );
 };
 
-const PublicApiContent = () => {
+const PublicApiContent = ({ preview }: { preview: boolean }) => {
   const user = useUser();
+  const apiKey = preview ? '••••••••••••••••' : user?.publicApi;
   const { backendUrl, frontEndUrl, mcpUrl } = useVariables();
   const toaster = useToaster();
   const fetch = useFetch();
@@ -735,6 +736,7 @@ const PublicApiContent = () => {
   const t = useT();
 
   const rotateKey = useCallback(async () => {
+    if (preview) return;
     const approved = await decision.open({
       title: t('rotate_api_key', 'Rotate API Key?'),
       description: t(
@@ -752,9 +754,9 @@ const PublicApiContent = () => {
       t('api_key_rotated', 'API Key rotated successfully'),
       'success'
     );
-  }, [decision, fetch, mutate, toaster]);
+  }, [decision, fetch, mutate, toaster, preview]);
 
-  if (!user || !user.publicApi) {
+  if (!apiKey) {
     return null;
   }
 
@@ -819,13 +821,13 @@ const PublicApiContent = () => {
           <div className="bg-newBgColorInner border border-newBorder rounded-[8px] px-[16px] h-[44px] flex items-center overflow-hidden">
             <code className="text-[14px] flex-1 truncate">
               {reveal ? (
-                user.publicApi
+                apiKey
               ) : (
                 <span className="flex items-center">
                   <span className="blur-sm select-none">
-                    {user.publicApi.slice(0, -5)}
+                    {apiKey.slice(0, -5)}
                   </span>
-                  <span>{user.publicApi.slice(-5)}</span>
+                  <span>{apiKey.slice(-5)}</span>
                 </span>
               )}
             </code>
@@ -861,7 +863,7 @@ const PublicApiContent = () => {
               </svg>
               {reveal ? t('hide', 'Hide') : t('reveal', 'Reveal')}
             </button>
-            <CopyButton text={user.publicApi} label={t('copy', 'Copy')} />
+            <CopyButton text={apiKey} label={t('copy', 'Copy')} />
             <button
               type="button"
               onClick={rotateKey}
@@ -914,20 +916,20 @@ const PublicApiContent = () => {
         </div>
       </div>
 
-      <CliSection apiKey={user.publicApi} />
+      <CliSection apiKey={apiKey} />
 
-      <McpSection user={user} mcpBase={mcpBase} />
+      <McpSection user={{ publicApi: apiKey }} mcpBase={mcpBase} />
     </div>
   );
 };
 
-export const PublicComponent = () => {
+export const PublicComponent = ({ preview = false }: { preview?: boolean }) => {
   const t = useT();
 
   return (
     <div className="flex flex-col gap-[20px]">
       <h3 className="text-[20px]">{t('agents', 'Agents')}</h3>
-      <PublicApiContent />
+      <PublicApiContent preview={preview} />
     </div>
   );
 };

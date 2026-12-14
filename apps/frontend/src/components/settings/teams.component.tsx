@@ -125,7 +125,7 @@ export const AddMember = () => {
     </FormProvider>
   );
 };
-export const TeamsComponent = () => {
+export const TeamsComponent = ({ preview = false }: { preview?: boolean }) => {
   const fetch = useFetch();
   const user = useUser();
   const modals = useModals();
@@ -157,7 +157,7 @@ export const TeamsComponent = () => {
       children: <AddMember />,
     });
   }, [t]);
-  const { data, mutate } = useSWR('/api/teams', loadTeam, {
+  const { data, mutate } = useSWR(preview ? null : '/api/teams', loadTeam, {
     revalidateOnFocus: false,
     revalidateOnReconnect: false,
     revalidateIfStale: false,
