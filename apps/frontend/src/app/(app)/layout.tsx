@@ -11,7 +11,6 @@ import PlausibleProvider from 'next-plausible';
 import clsx from 'clsx';
 import { VariableContextComponent } from '@gitroom/react/helpers/variable.context';
 import UtmSaver from '@gitroom/helpers/utils/utm.saver';
-import { DubAnalytics } from '@gitroom/frontend/components/layout/dubAnalytics';
 import { FacebookComponent } from '@gitroom/frontend/components/layout/facebook.component';
 import { XPixelComponent } from '@gitroom/frontend/components/layout/x.pixel.component';
 import { LinkedInPixelComponent } from '@gitroom/frontend/components/layout/linkedin.pixel.component';
@@ -73,7 +72,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           cloudflareUrl={process.env.CLOUDFLARE_BUCKET_URL || ''}
           mainUrl={process.env.MAIN_URL || ''}
           mcpUrl={process.env.MCP_URL}
-          dub={!!process.env.STRIPE_PUBLISHABLE_KEY}
+          dub={false}
           facebookPixel={process.env.NEXT_PUBLIC_FACEBOOK_PIXEL!}
           xPixel={process.env.NEXT_PUBLIC_X_PIXEL || ''}
           xPixelEvents={process.env.NEXT_PUBLIC_X_PIXEL_EVENTS || ''}
@@ -102,7 +101,6 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         >
           <SentryComponent>
             <HtmlComponent />
-            <DubAnalytics />
             <FacebookComponent />
             <XPixelComponent />
             <LinkedInPixelComponent />

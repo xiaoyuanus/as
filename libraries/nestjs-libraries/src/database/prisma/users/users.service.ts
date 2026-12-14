@@ -186,14 +186,10 @@ export class UsersService {
     return this._usersRepository.updateTimezone(userId, body);
   }
 
-  // Asked on the hosted Postiz only (billing on), never on a self-hosted
-  // install. Every user is asked on the same schedule, whatever their posts
-  // did: review platforms don't allow asking only the customers who are happy
+  // Reviews are requested only when this deployment provides its own review URL.
   private reviewAskSettings() {
     return {
-      url: process.env.STRIPE_PUBLISHABLE_KEY
-        ? 'https://www.trustpilot.com/evaluate/postiz.com'
-        : '',
+      url: process.env.REVIEW_ASK_URL?.trim() || '',
       platform: 'Trustpilot',
       firstDays: 30,
       intervalDays: 30,
