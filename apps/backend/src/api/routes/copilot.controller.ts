@@ -70,7 +70,7 @@ export class CopilotController {
   }
 
   @Post('/agent')
-  @CheckPolicies([AuthorizationActions.Create, Sections.AI])
+  @CheckPolicies([AuthorizationActions.Create, Sections.WRITING_ASSISTANT])
   async agent(
     @Req() req: Request,
     @Res() res: Response,
@@ -127,7 +127,7 @@ export class CopilotController {
   }
 
   @Get('/:thread/list')
-  @CheckPolicies([AuthorizationActions.Create, Sections.AI])
+  @CheckPolicies([AuthorizationActions.Create, Sections.WRITING_ASSISTANT])
   async getMessagesList(
     @GetOrgFromRequest() organization: Organization,
     @Param('thread') threadId: string
@@ -146,7 +146,7 @@ export class CopilotController {
   }
 
   @Get('/list')
-  @CheckPolicies([AuthorizationActions.Create, Sections.AI])
+  @CheckPolicies([AuthorizationActions.Create, Sections.WRITING_ASSISTANT])
   async getList(@GetOrgFromRequest() organization: Organization) {
     const mastra = await this._mastraService.mastra();
     const memory = await mastra.getAgent('postiz').getMemory();

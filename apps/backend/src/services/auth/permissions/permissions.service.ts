@@ -180,6 +180,14 @@ export class PermissionsService {
         continue;
       }
 
+      if (
+        section === Sections.WRITING_ASSISTANT &&
+        (options.ai || options.current === 'PRO')
+      ) {
+        can(action, section);
+        continue;
+      }
+
       if (section === Sections.AI && options.ai) {
         can(action, section);
         continue;
