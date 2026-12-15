@@ -201,8 +201,8 @@ If validation fails, the result contains output.errors describing what to fix; t
         checkAuth(inputData, context);
         const requestContext = context?.requestContext;
         if (
-          requestContext?.get('ui') === 'true' &&
-          requestContext.get('canCreatePost') !== true
+          requestContext?.get('ui' as never) === 'true' &&
+          requestContext.get('canCreatePost' as never) !== true
         ) {
           return {
             output: {
