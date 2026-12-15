@@ -99,7 +99,8 @@ export function RegisterAfter({
   const {
     isGeneral,
     genericOauth,
-    neynarClientId,
+    farcasterLoginEnabled,
+    googleLoginEnabled,
     appleClientId,
     billingEnabled,
   } = useVariables();
@@ -184,11 +185,11 @@ export function RegisterAfter({
                 <div className="gap-[8px] flex">
                   {genericOauth && isGeneral ? (
                     <OauthProvider />
-                  ) : (
+                  ) : googleLoginEnabled ? (
                     <GoogleProvider />
-                  )}
+                  ) : null}
                   {!!appleClientId && <AppleProvider />}
-                  {!!neynarClientId && <FarcasterProvider />}
+                  {farcasterLoginEnabled && <FarcasterProvider />}
                   {billingEnabled && <WalletProvider />}
                 </div>
               ))}

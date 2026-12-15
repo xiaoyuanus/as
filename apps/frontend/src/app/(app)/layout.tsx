@@ -81,7 +81,15 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             process.env.NEXT_PUBLIC_LINKEDIN_PIXEL_EVENTS || ''
           }
           telegramBotName={process.env.TELEGRAM_BOT_NAME!}
-          neynarClientId={process.env.NEYNAR_CLIENT_ID!}
+          googleLoginEnabled={Boolean(
+            process.env.GOOGLE_CLIENT_ID?.trim() &&
+              process.env.GOOGLE_CLIENT_SECRET?.trim()
+          )}
+          farcasterLoginEnabled={Boolean(
+            process.env.NEYNAR_SECRET_KEY?.trim() &&
+              /^[1-9]\d*$/.test(process.env.NEYNAR_APP_FID?.trim() || '') &&
+              process.env.NEYNAR_APP_MNEMONIC?.trim()
+          )}
           appleClientId={process.env.APPLE_CLIENT_ID!}
           isSecured={!process.env.NOT_SECURED}
           disableImageCompression={!!process.env.DISABLE_IMAGE_COMPRESSION}

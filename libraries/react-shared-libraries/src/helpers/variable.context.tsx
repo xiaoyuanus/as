@@ -25,7 +25,8 @@ interface VariableContextInterface {
   linkedinPixel: string;
   linkedinPixelEvents: string;
   telegramBotName: string;
-  neynarClientId: string;
+  farcasterLoginEnabled?: boolean;
+  googleLoginEnabled?: boolean;
   appleClientId: string;
   isSecured: boolean;
   disableImageCompression: boolean;
@@ -66,7 +67,8 @@ const VariableContext = createContext({
   xPixelEvents: '',
   linkedinPixel: '',
   linkedinPixelEvents: '',
-  neynarClientId: '',
+  farcasterLoginEnabled: false,
+  googleLoginEnabled: false,
   appleClientId: '',
   disableImageCompression: false,
   disableXAnalytics: false,

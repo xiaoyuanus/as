@@ -28,7 +28,8 @@ export function Login() {
   const [notActivated, setNotActivated] = useState(false);
   const {
     isGeneral,
-    neynarClientId,
+    farcasterLoginEnabled,
+    googleLoginEnabled,
     appleClientId,
     billingEnabled,
     genericOauth,
@@ -85,9 +86,9 @@ export function Login() {
               <GithubProvider />
             ) : (
               <div className="gap-[8px] flex">
-                <GoogleProvider />
+                {googleLoginEnabled && <GoogleProvider />}
                 {!!appleClientId && <AppleProvider />}
-                {!!neynarClientId && <FarcasterProvider />}
+                {farcasterLoginEnabled && <FarcasterProvider />}
                 {billingEnabled && <WalletProvider />}
               </div>
             )}

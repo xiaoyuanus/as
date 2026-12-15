@@ -6,14 +6,20 @@ import {
 } from '@gitroom/backend/services/auth/providers.interface';
 
 const defaultRedirect = () =>
-  `${process.env.FRONTEND_URL}/integrations/social/youtube`;
+  new URL('/api/auth/google/callback', process.env.FRONTEND_URL).href;
 
-const makeClient = (redirectUri: string) =>
-  new google.auth.OAuth2({
-    clientId: process.env.YOUTUBE_CLIENT_ID,
-    clientSecret: process.env.YOUTUBE_CLIENT_SECRET,
+const makeClient = (redirectUri: string) => {
+  const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
+  if (!clientId || !clientSecret) {
+    throw new HttpException('Google sign-in is not configured', 503);
+  }
+  return new google.auth.OAuth2({
+    clientId,
+    clientSecret,
     redirectUri,
   });
+};
 
 @AuthProvider({ provider: 'GOOGLE' })
 export class GoogleProvider extends AuthProviderAbstract {

@@ -334,6 +334,15 @@ export class AuthController {
     }
   }
 
+  @Get('/google/callback')
+  googleCallback(
+    @Query('code') code: string,
+    @Query('state') state: string,
+    @Res({ passthrough: false }) response: Response
+  ) {
+    return this.oauthRedirect('GOOGLE', code, state, response);
+  }
+
   @Post('/oauth/:provider/redirect')
   oauthRedirect(
     @Param('provider') provider: string,
