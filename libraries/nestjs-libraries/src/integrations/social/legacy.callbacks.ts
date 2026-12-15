@@ -1,7 +1,7 @@
 const legacyCallbackPaths = {
   discord: '/callback/discord',
   facebook: '/facebook-callback',
-  'instagram-standalone': '/instagram-business/callback',
+  instagram: '/instagram-business/callback',
   linkedin: '/linkedin/callback',
   'linkedin-page': '/linkedin/callback',
   mastodon: '/mastodon/callback',
@@ -16,7 +16,7 @@ const legacyCallbackPaths = {
 export type LegacyCallbackProvider = keyof typeof legacyCallbackPaths;
 
 const linkedInPageStatePrefix = 'linkedin-page-';
-const providersUsingHttpsRelay = ['instagram-standalone', 'threads', 'tiktok'];
+const providersUsingHttpsRelay = ['threads', 'tiktok'];
 
 export function usesLegacyCallback(provider: LegacyCallbackProvider) {
   return (process.env.LEGACY_SOCIAL_CALLBACKS || '')
