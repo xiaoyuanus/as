@@ -22,12 +22,14 @@ import { MastraService } from '@gitroom/nestjs-libraries/chat/mastra.service';
 import { Request, Response } from 'express';
 import OpenAI from 'openai';
 import { RequestContext } from '@mastra/core/di';
+import { PermissionsService } from '@gitroom/backend/services/auth/permissions/permissions.service';
 import { CheckPolicies } from '@gitroom/backend/services/auth/permissions/permissions.ability';
 import { AuthorizationActions, Sections } from '@gitroom/backend/services/auth/permissions/permission.exception.class';
 
 export type ChannelsContext = {
   integrations: string;
   organization: string;
+  canCreatePost: boolean;
   ui: string;
 };
 
@@ -45,7 +47,8 @@ const copilotCors = () => ({
 export class CopilotController {
   constructor(
     private _subscriptionService: SubscriptionService,
-    private _mastraService: MastraService
+    private _mastraService: MastraService,
+    private _permissionsService: PermissionsService
   ) {}
   @Post('/chat')
   chatAgent(@Req() req: Request, @Res() res: Response) {
@@ -90,6 +93,16 @@ export class CopilotController {
 
     requestContext.set('organization', JSON.stringify(organization));
     requestContext.set('ui', 'true');
+    const publishingAbility = await this._permissionsService.check(
+      organization.id,
+      organization.createdAt,
+      'USER',
+      [[AuthorizationActions.Create, Sections.POSTS_PER_MONTH]]
+    );
+    requestContext.set(
+      'canCreatePost',
+      publishingAbility.can(AuthorizationActions.Create, Sections.POSTS_PER_MONTH)
+    );
 
     const agents = MastraAgent.getLocalAgents({
       resourceId: organization.id,

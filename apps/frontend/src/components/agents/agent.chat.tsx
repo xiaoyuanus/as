@@ -68,8 +68,8 @@ export const AgentChat: FC = () => {
             labels={{
               title: t('your_assistant', 'Your Assistant'),
               initial: t(
-                'agent_writing_welcome_message',
-                'Hi, I’m your Antares Social writing assistant. I can brainstorm, write, and revise social media copy.'
+                'agent_writing_and_posting_welcome_message',
+                'Hi, I’m your Antares Social writing assistant. I can write or revise social media copy and publish posts using media you’ve uploaded.'
               ),
             }}
             UserMessage={Message}

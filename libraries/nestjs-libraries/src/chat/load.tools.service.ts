@@ -12,11 +12,19 @@ export const AgentState = object({
   proverbs: array(string()).default([]),
 });
 
+const writingTools = new Set([
+  'integrationList',
+  'integrationSchema',
+  'triggerTool',
+  'mediaListTool',
+  'integrationSchedulePostTool',
+]);
+
 @Injectable()
 export class LoadToolsService {
   constructor(private _moduleRef: ModuleRef) {}
 
-  async loadTools(mcpOnly = false) {
+  async loadTools(mcpOnly = false, allowedNames?: ReadonlySet<string>) {
     return (
       await Promise.all<{ name: string; tool: any }>(
         toolList
@@ -25,6 +33,7 @@ export class LoadToolsService {
               this._moduleRef.get(p, { strict: false }) as AgentToolInterface
           )
           .filter((p) => !!p.mcpOnly === mcpOnly)
+          .filter((p) => !allowedNames || allowedNames.has(p.name))
           .filter((p) => !p.available || p.available())
           .map(async (p) => ({
             name: p.name as string,
@@ -58,19 +67,25 @@ export class LoadToolsService {
     return new Agent({
       id: 'postiz',
       name: 'postiz',
-      description: 'Antares Social assistant for chat and social media copy',
-      instructions: `
+      description: 'Antares Social assistant for social media copy and posting',
+      instructions: () => `
+        Current time (UTC): ${new Date().toISOString()}.
         You are the Antares Social writing assistant. Help users chat, brainstorm,
         draft, revise, and translate social media copy. Reply in the user's language.
         If asked to generate or edit an image or video, explain that this assistant
         does not support image or video generation or editing. Offer to help write
         a caption, storyboard, or script instead.
-        If asked to publish or schedule a post, explain that you can prepare the
-        copy and the user can publish or schedule it in the post editor.
-        Never claim to have created media, modified a post, or published anything.
+        You can draft, schedule, or publish posts to connected channels using
+        media the user has already uploaded. Use attachments selected in the
+        current request, or find the requested file with mediaListTool. Never
+        invent an attachment URL or upload media from a URL.
+        Before posting, identify the channel and check its rules with
+        integrationSchema. Show the final copy, attachments, channel, and
+        publish time, and wait for the user's confirmation before using
+        integrationSchedulePostTool. Report what the tool actually did.
       `,
       model: openai('gpt-6.2-sol'),
-      tools: {},
+      tools: await this.loadTools(false, writingTools),
       memory: new Memory({
         storage: pStore,
         options: {

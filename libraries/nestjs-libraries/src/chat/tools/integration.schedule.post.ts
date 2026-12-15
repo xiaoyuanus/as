@@ -199,6 +199,17 @@ If validation fails, the result contains output.errors describing what to fix; t
       }),
       execute: async (inputData, context) => {
         checkAuth(inputData, context);
+        const requestContext = context?.requestContext;
+        if (
+          requestContext?.get('ui') === 'true' &&
+          requestContext.get('canCreatePost') !== true
+        ) {
+          return {
+            output: {
+              errors: 'The workspace has reached its posting limit for this billing period.',
+            },
+          };
+        }
         const organizationId = JSON.parse(
           (context?.requestContext as any)?.get('organization') as string
         ).id;
