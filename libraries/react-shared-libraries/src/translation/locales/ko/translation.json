@@ -777,7 +777,7 @@
   "connect_your_ai_agent": "AI 에이전트 연결",
   "connect_agent_description": "사용할 에이전트를 선택하면, 게시물을 생성하고 예약할 수 있습니다.",
   "agent_access_unavailable": "현재 플랜이나 역할로는 에이전트 접근이 불가능합니다. 나중에 설정 > 에이전트 / 개발자에서 설정하실 수 있습니다.",
-  "sign_in_no_api_key": "Postiz로 로그인 (API 키 불필요)",
+  "sign_in_no_api_key": "Antares Social로 로그인 (API 키 불필요)",
   "oauth_sign_in_hint": "에이전트가 Antares Social 로그인을 위해 브라우저 창을 엽니다.",
   "add_to_cursor": "Cursor에 추가",
   "cli": "CLI",

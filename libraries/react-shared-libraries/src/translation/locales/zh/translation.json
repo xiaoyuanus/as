@@ -38,7 +38,7 @@
   "connect": "连接",
   "public_api": "公共API",
   "check_n8n": "查看我们为Postiz定制的N8N节点。",
-  "use_postiz_api_to_integrate_with_your_tools": "使用Postiz API与您的工具集成。",
+  "use_postiz_api_to_integrate_with_your_tools": "使用Antares Social API与您的工具集成。",
   "read_how_to_use_it_over_the_documentation": "请阅读文档了解如何使用。",
   "reveal": "显示",
   "copy_key": "复制密钥",

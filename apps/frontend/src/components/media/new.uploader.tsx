@@ -37,6 +37,11 @@ export class CompressionWrapper<M = any, B = any> extends Compressor<any, any> {
   }
 }
 
+async function isQuickTimeVideo(file: Blob) {
+  const header = await file.slice(4, 12).text().catch(() => '');
+  return header === 'ftypqt  ';
+}
+
 export function useUppyUploader(props: {
   // @ts-ignore
   onUploadSuccess: (result: UploadResult) => void;
@@ -68,67 +73,56 @@ export function useUppyUploader(props: {
       },
     });
 
-    // check for valid file types it can be something like this image/*,video/mp4.
-    // If it's an image, I need to replace image/* with image/png, image/jpeg, image/jpeg, image/gif (separately)
-    uppy2.addPreProcessor((fileIDs) => {
-      return new Promise<void>((resolve, reject) => {
-        const files = uppy2.getFiles();
-        const allowedTypes = allowedFileTypes
-          .split(',')
-          .map((type) => type.trim());
-
-        // Expand generic types to specific ones
-        const expandedTypes = allowedTypes.flatMap((type) => {
-          if (type === 'image/*') {
-            return [
-              'image/png',
-              'image/jpeg',
-              'image/jpg',
-              'image/gif',
-              'image/webp',
-            ];
-          }
-          if (type === 'video/*') {
-            return ['video/mp4', 'video/mpeg', 'video/quicktime'];
-          }
-          // the normalizer turns QuickTime into mp4, nothing else is accepted by the bucket
-          if (type === 'video/mp4' && mediaProcessing) {
-            return ['video/mp4', 'video/quicktime'];
-          }
-          return [type];
-        });
-
-        for (const file of files) {
-          if (fileIDs.includes(file.id)) {
-            const fileType = file.type;
-
-            // Check if file type is allowed
-            const isAllowed = expandedTypes.some((allowedType) => {
-              if (allowedType.endsWith('/*')) {
-                const baseType = allowedType.replace('/*', '/');
-                return fileType?.startsWith(baseType);
-              }
-              return fileType === allowedType;
-            });
-
-            if (!isAllowed) {
-              const error = new Error(
-                `File type "${fileType}" is not allowed for file "${file.name}". Allowed types: ${allowedFileTypes}`
-              );
-              uppy2.log(error.message, 'error');
-              uppy2.info(error.message, 'error', 5000);
-              toast.show(
-                `File type "${fileType}" is not allowed. Allowed types: ${allowedFileTypes}`,
-                'warning'
-              );
-              uppy2.removeFile(file.id);
-              return reject(error);
-            }
-          }
+    uppy2.addPreProcessor(async (fileIDs) => {
+      const allowedTypes = allowedFileTypes.split(',').map((type) => type.trim());
+      const expandedTypes = allowedTypes.flatMap((type) => {
+        if (type === 'image/*') {
+          return ['image/png', 'image/jpeg', 'image/jpg', 'image/gif', 'image/webp'];
         }
-
-        resolve();
+        if (type === 'video/*') {
+          return ['video/mp4', 'video/mpeg', 'video/quicktime'];
+        }
+        if (type === 'video/mp4' && mediaProcessing) {
+          return ['video/mp4', 'video/quicktime'];
+        }
+        return [type];
       });
+
+      const supportsQuickTime = expandedTypes.includes('video/quicktime');
+      for (const id of fileIDs) {
+        const file = uppy2.getFile(id);
+        if (!file) continue;
+
+        const isAllowed = expandedTypes.some((type) =>
+          type.endsWith('/*')
+            ? file.type?.startsWith(type.slice(0, -1))
+            : file.type === type
+        );
+        const isQuickTime =
+          !supportsQuickTime &&
+          (file.type === 'video/quicktime' ||
+            ((file.type === 'video/mp4' || /\.mp4$/i.test(file.name || '')) &&
+              (await isQuickTimeVideo(file.data))));
+
+        if (isAllowed && !isQuickTime) continue;
+
+        const message = isQuickTime
+          ? t(
+              'upload_quicktime_export_as_mp4',
+              '{{name}} is a QuickTime video. Export it as MP4 and upload it again.',
+              { name: file.name }
+            )
+          : t(
+              'upload_file_type_not_supported',
+              '{{name}} has an unsupported file type. Allowed types: {{types}}.',
+              { name: file.name, types: allowedFileTypes }
+            );
+        uppy2.log(message, 'error');
+        uppy2.info(message, 'error', 5000);
+        toast.show(message, 'warning');
+        uppy2.removeFile(id);
+        throw new Error(message);
+      }
     });
 
     uppy2.addPreProcessor((fileIDs) => {
