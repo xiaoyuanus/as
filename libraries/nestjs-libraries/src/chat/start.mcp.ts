@@ -1,6 +1,5 @@
 import { INestApplication } from '@nestjs/common';
 import { Request, Response } from 'express';
-import { MastraService } from '@gitroom/nestjs-libraries/chat/mastra.service';
 import { LoadToolsService } from '@gitroom/nestjs-libraries/chat/load.tools.service';
 import { AppResource, MCPServer, MCPServerResources } from '@mastra/mcp';
 import { OrganizationService } from '@gitroom/nestjs-libraries/database/prisma/organizations/organization.service';
@@ -57,7 +56,6 @@ type WidgetMeta = NonNullable<AppResource['meta']> & {
 };
 
 export const startMcp = async (app: INestApplication) => {
-  const mastraService = app.get(MastraService, { strict: false });
   const organizationService = app.get(OrganizationService, { strict: false });
   const oauthService = app.get(OAuthService, { strict: false });
   const loadToolsService = app.get(LoadToolsService, { strict: false });
@@ -76,11 +74,8 @@ export const startMcp = async (app: INestApplication) => {
   const resolveSelfHosted = (token: string) =>
     oauthService.getSelfHostedByAccessToken(token);
 
-  const mastra = await mastraService.mastra();
-  const agent = mastra.getAgent('postiz');
-  const agentTools = await agent.listTools();
   const tools = {
-    ...agentTools,
+    ...(await loadToolsService.loadTools()),
     // tools that only make sense inside an MCP host (ui:// widgets)
     ...(await loadToolsService.loadTools(true)),
   };

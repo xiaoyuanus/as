@@ -16,10 +16,8 @@ import {
   UserMessageProps,
 } from '@copilotkit/react-ui';
 import { Input } from '@gitroom/frontend/components/agents/agent.input';
-import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import {
   CopilotKit,
-  useCopilotAction,
   useCopilotMessagesContext,
 } from '@copilotkit/react-core';
 import {
@@ -33,11 +31,6 @@ import {
   Message as CopilotMessage,
   TextMessage,
 } from '@copilotkit/runtime-client-gql';
-import { AddEditModal } from '@gitroom/frontend/components/new-launch/add.edit.modal';
-import dayjs from 'dayjs';
-import { fromUtc } from '@gitroom/frontend/components/layout/set.timezone';
-import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
-import { ExistingDataContextProvider } from '@gitroom/frontend/components/launches/helpers/use.existing.data';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { hasExtension } from '@gitroom/helpers/utils/has.extension';
 
@@ -59,7 +52,6 @@ export const AgentChat: FC = () => {
         integrations: properties,
       }}
     >
-      <Hooks />
       <LoadMessages id={params.id} />
       <div
         style={
@@ -75,16 +67,10 @@ export const AgentChat: FC = () => {
             className="w-full h-full"
             labels={{
               title: t('your_assistant', 'Your Assistant'),
-              initial: t('agent_welcome_message', `Hello, I am your Antares Social agent 🙌🏻.
-              
-I can schedule a post or multiple posts to multiple channels and generate pictures and videos.
-
-You can select the channels you want to use from the left menu.
-
-You can see your previous conversations from the right menu.
-
-You can also use me as an MCP Server, check Settings >> Agents / Dev
-`),
+              initial: t(
+                'agent_writing_welcome_message',
+                'Hi, I’m your Antares Social writing assistant. I can brainstorm, write, and revise social media copy.'
+              ),
             }}
             UserMessage={Message}
             Input={NewInput}
@@ -244,172 +230,5 @@ Use the following social media platforms: ${JSON.stringify(
         }}
       />
     </>
-  );
-};
-
-export const Hooks: FC = () => {
-  const modals = useModals();
-
-  useCopilotAction({
-    name: 'manualPosting',
-    description:
-      'This tool should be triggered when the user wants to manually add the generated post',
-    parameters: [
-      {
-        name: 'list',
-        type: 'object[]',
-        description:
-          'list of posts to schedule to different social media (integration ids)',
-        attributes: [
-          {
-            name: 'integrationId',
-            type: 'string',
-            description: 'The integration id',
-          },
-          {
-            name: 'date',
-            type: 'string',
-            description: 'UTC date of the scheduled post',
-          },
-          {
-            name: 'settings',
-            type: 'object',
-            description: 'Settings for the integration [input:settings]',
-          },
-          {
-            name: 'posts',
-            type: 'object[]',
-            description: 'list of posts / comments (one under another)',
-            attributes: [
-              {
-                name: 'content',
-                type: 'string',
-                description: 'the content of the post',
-              },
-              {
-                name: 'attachments',
-                type: 'object[]',
-                description: 'list of attachments',
-                attributes: [
-                  {
-                    name: 'id',
-                    type: 'string',
-                    description: 'id of the attachment',
-                  },
-                  {
-                    name: 'path',
-                    type: 'string',
-                    description: 'url of the attachment',
-                  },
-                ],
-              },
-            ],
-          },
-        ],
-      },
-    ],
-    renderAndWaitForResponse: ({ args, status, respond }) => {
-      if (status === 'executing') {
-        return <OpenModal args={args} respond={respond} />;
-      }
-
-      return null;
-    },
-  });
-  return null;
-};
-
-const OpenModal: FC<{
-  respond: (value: any) => void;
-  args: {
-    list: {
-      integrationId: string;
-      date: string;
-      settings?: Record<string, any>;
-      posts: { content: string; attachments: { id: string; path: string }[] }[];
-    }[];
-  };
-}> = ({ args, respond }) => {
-  const modals = useModals();
-  const { properties } = useContext(PropertiesContext);
-  const startModal = useCallback(async () => {
-    for (const integration of args.list) {
-      await new Promise((res) => {
-        const group = makeId(10);
-        modals.openModal({
-          id: 'add-edit-modal',
-          closeOnClickOutside: false,
-          removeLayout: true,
-          closeOnEscape: false,
-          withCloseButton: false,
-          askClose: true,
-          size: '80%',
-          title: ``,
-          classNames: {
-            modal: 'w-[100%] max-w-[1400px] text-textColor',
-          },
-          children: (
-            <ExistingDataContextProvider
-              value={{
-                group,
-                integration: integration.integrationId,
-                integrationPicture:
-                  properties.find((p) => p.id === integration.integrationId)
-                    ?.picture || '',
-                settings: integration.settings || {},
-                posts: integration.posts.map((p) => ({
-                  approvedSubmitForOrder: 'NO',
-                  content: p.content,
-                  createdAt: new Date().toISOString(),
-                  state: 'DRAFT',
-                  id: makeId(10),
-                  settings: JSON.stringify(integration.settings || {}),
-                  group,
-                  integrationId: integration.integrationId,
-                  integration: properties.find(
-                    (p) => p.id === integration.integrationId
-                  ),
-                  publishDate: dayjs.utc(integration.date).toISOString(),
-                  image: p.attachments.map((a) => ({
-                    id: a.id,
-                    path: a.path,
-                  })),
-                })),
-              }}
-            >
-              <AddEditModal
-                date={fromUtc(integration.date)}
-                allIntegrations={properties}
-                integrations={properties.filter(
-                  (p) => p.id === integration.integrationId
-                )}
-                onlyValues={integration.posts.map((p) => ({
-                  content: p.content,
-                  id: makeId(10),
-                  settings: integration.settings || {},
-                  image: p.attachments.map((a) => ({
-                    id: a.id,
-                    path: a.path,
-                  })),
-                }))}
-                reopenModal={() => {}}
-                mutate={() => res(true)}
-              />
-            </ExistingDataContextProvider>
-          ),
-        });
-      });
-    }
-
-    respond('User scheduled all the posts');
-  }, [args, respond, properties]);
-
-  useEffect(() => {
-    startModal();
-  }, []);
-  return (
-    <div onClick={() => respond('continue')}>
-      Opening manually ${JSON.stringify(args)}
-    </div>
   );
 };
