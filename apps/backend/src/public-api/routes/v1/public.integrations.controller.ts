@@ -352,11 +352,7 @@ export class PublicIntegrationsController {
     @GetOrgFromRequest() org: Organization
   ) {
     Sentry.metrics.count('public_api-request', 1);
-    if (
-      !this._integrationManager
-        .getAllowedSocialsIntegrations()
-        .includes(integration)
-    ) {
+    if (!this._integrationManager.canConnectProvider(integration)) {
       throw new HttpException({ msg: 'Integration not allowed' }, 400);
     }
 
@@ -366,6 +362,10 @@ export class PublicIntegrationsController {
     const migrateTo = refresh
       ? this._integrationManager.getMigrationTarget(integration)
       : undefined;
+
+    if (migrateTo && !this._integrationManager.canConnectProvider(migrateTo)) {
+      throw new HttpException('Integration not allowed', 400);
+    }
 
     const integrationProvider = this._integrationManager.getSocialIntegration(
       migrateTo || integration

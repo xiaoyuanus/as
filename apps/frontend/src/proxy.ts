@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getCookieUrlFromDomain } from '@gitroom/helpers/subdomain/subdomain.management';
 import { internalFetch } from '@gitroom/helpers/utils/internal.fetch';
+import { legacyCallbackProvider } from '@gitroom/nestjs-libraries/integrations/social/legacy.callbacks';
 import acceptLanguage from 'accept-language';
 import {
   cookieName,
@@ -13,6 +14,16 @@ acceptLanguage.languages(languages);
 // This function can be marked `async` if using `await` inside
 export async function proxy(request: NextRequest) {
   const nextUrl = request.nextUrl;
+  const legacyProvider = legacyCallbackProvider(
+    nextUrl.pathname,
+    nextUrl.searchParams.get('state')
+  );
+  if (legacyProvider) {
+    const callback = nextUrl.clone();
+    callback.pathname = `/integrations/social/${legacyProvider}`;
+    return NextResponse.redirect(callback);
+  }
+
   // the mobile app's ?loggedAuth= only signs in its /provider/ pages, which
   // are let through below
   const authCookie = request.cookies.get('auth') || request.headers.get('auth');

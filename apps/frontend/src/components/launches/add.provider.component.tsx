@@ -487,6 +487,7 @@ export const AddProviderComponent: FC<{
     identifier: string;
     name: string;
     toolTip?: string;
+    comingSoon?: boolean;
     isExternal: boolean;
     isWeb3: boolean;
     isChromeExtension?: boolean;
@@ -721,6 +722,7 @@ export const AddProviderComponent: FC<{
               }
 
               return (
+                !item.comingSoon &&
                 !item.isExternal &&
                 !item.isWeb3 &&
                 !item.isChromeExtension &&
@@ -730,14 +732,19 @@ export const AddProviderComponent: FC<{
             .map((item) => (
               <div
                 key={item.identifier}
-                onClick={getSocialLink(
-                  props.invite,
-                  item.identifier,
-                  item.isExternal,
-                  item.isWeb3,
-                  item.isChromeExtension,
-                  item.customFields
-                )}
+                aria-disabled={item.comingSoon || undefined}
+                onClick={
+                  item.comingSoon
+                    ? undefined
+                    : getSocialLink(
+                        props.invite,
+                        item.identifier,
+                        item.isExternal,
+                        item.isWeb3,
+                        item.isChromeExtension,
+                        item.customFields
+                      )
+                }
                 {...(!!item.toolTip
                   ? {
                       'data-tooltip-id': 'tooltip',
@@ -748,7 +755,8 @@ export const AddProviderComponent: FC<{
                   isMobile
                     ? 'flex-row h-[72px] p-[16px]'
                     : 'flex-col p-[10px] h-[100px] justify-center mobile:text-[13px] mobile:leading-[1.2]',
-                  'w-full text-[14px] rounded-[8px] bg-newTableHeader text-textColor relative items-center flex gap-[10px] cursor-pointer'
+                  'w-full text-[14px] rounded-[8px] bg-newTableHeader text-textColor relative items-center flex gap-[10px]',
+                  item.comingSoon ? 'cursor-default opacity-70' : 'cursor-pointer'
                 )}
               >
                 <div>
@@ -768,6 +776,11 @@ export const AddProviderComponent: FC<{
                   )}
                 >
                   {item.name}
+                  {item.comingSoon && (
+                    <span className="block text-[11px] font-medium text-textItemBlur">
+                      {t('coming_soon', 'Coming soon')}
+                    </span>
+                  )}
                   {!!item.toolTip && !isMobile && (
                     <svg
                       width="15"

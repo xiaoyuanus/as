@@ -1,3 +1,4 @@
+import { socialCallbackUrl } from './legacy.callbacks';
 import { TweetV2, TwitterApi } from 'twitter-api-v2';
 import { createHmac, randomBytes } from 'crypto';
 import { parseFragment } from 'parse5';
@@ -471,12 +472,18 @@ export class XProvider extends SocialAbstract implements SocialProvider {
     });
   }
 
+  private callbackUrl() {
+    return socialCallbackUrl(
+      'x',
+      `${process.env.X_URL || process.env.FRONTEND_URL}/integrations/social/x`
+    );
+  }
+
   async generateAuthUrl() {
     if (process.env.X_OAUTH_VERSION === '2') {
       const { url, codeVerifier, state } =
         this.oauth2Client().generateOAuth2AuthLink(
-          (process.env.X_URL || process.env.FRONTEND_URL) +
-            `/integrations/social/x`,
+          this.callbackUrl(),
           { scope: OAUTH2_SCOPES }
         );
       return { url, codeVerifier, state };
@@ -488,8 +495,7 @@ export class XProvider extends SocialAbstract implements SocialProvider {
     });
     const { url, oauth_token, oauth_token_secret } =
       await client.generateAuthLink(
-        (process.env.X_URL || process.env.FRONTEND_URL) +
-          `/integrations/social/x`,
+        this.callbackUrl(),
         {
           authAccessType: 'write',
           linkMode: 'authenticate',
@@ -511,9 +517,7 @@ export class XProvider extends SocialAbstract implements SocialProvider {
         await this.oauth2Client().loginWithOAuth2({
           code,
           codeVerifier,
-          redirectUri:
-            (process.env.X_URL || process.env.FRONTEND_URL) +
-            `/integrations/social/x`,
+          redirectUri: this.callbackUrl(),
         });
 
       return this.authDetails(

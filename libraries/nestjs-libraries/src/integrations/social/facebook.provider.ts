@@ -1,3 +1,4 @@
+import { socialCallbackUrl } from './legacy.callbacks';
 import {
   AnalyticsBreakdown,
   AnalyticsData,
@@ -351,7 +352,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
         `https://www.facebook.com/${META_GRAPH_API_VERSION}/dialog/oauth` +
         `?client_id=${process.env.FACEBOOK_APP_ID}` +
         `&redirect_uri=${encodeURIComponent(
-          `${process.env.FRONTEND_URL}/integrations/social/facebook`
+          socialCallbackUrl('facebook')
         )}` +
         `&state=${state}` +
         `&scope=${requestedScopes(this).join(',')}` +
@@ -391,9 +392,12 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
         `https://graph.facebook.com/${META_GRAPH_API_VERSION}/oauth/access_token` +
           `?client_id=${process.env.FACEBOOK_APP_ID}` +
           `&redirect_uri=${encodeURIComponent(
-            `${process.env.FRONTEND_URL}/integrations/social/facebook${
-              params.refresh ? `?refresh=${params.refresh}` : ''
-            }`
+            socialCallbackUrl(
+              'facebook',
+              `${process.env.FRONTEND_URL}/integrations/social/facebook${
+                params.refresh ? `?refresh=${params.refresh}` : ''
+              }`
+            )
           )}` +
           `&client_secret=${process.env.FACEBOOK_APP_SECRET}` +
           `&code=${params.code}`

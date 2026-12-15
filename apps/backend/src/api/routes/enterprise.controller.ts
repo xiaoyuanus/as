@@ -87,11 +87,7 @@ export class EnterpriseController {
         throw new Error('Organization not found');
       }
 
-      if (
-        !this._integrationManager
-          .getAllowedSocialsIntegrations()
-          .includes(load.provider)
-      ) {
+      if (!this._integrationManager.canConnectProvider(load.provider)) {
         throw new Error('Integration not allowed');
       }
 

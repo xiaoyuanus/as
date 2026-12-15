@@ -1,3 +1,4 @@
+import { socialCallbackUrl } from './legacy.callbacks';
 import {
   AnalyticsData,
   AuthTokenDetails,
@@ -93,7 +94,7 @@ export class MastodonProvider extends SocialAbstract implements SocialProvider {
     url: string
   ) {
     return `${customUrl}/oauth/authorize?client_id=${clientId}&response_type=code&redirect_uri=${encodeURIComponent(
-      `${url}/integrations/social/mastodon`
+      socialCallbackUrl('mastodon', `${url}/integrations/social/mastodon`)
     )}&scope=${this.scopes.join('+')}&state=${state}`;
   }
 
@@ -125,7 +126,7 @@ export class MastodonProvider extends SocialAbstract implements SocialProvider {
     form.append('grant_type', 'authorization_code');
     form.append(
       'redirect_uri',
-      `${process.env.FRONTEND_URL}/integrations/social/mastodon`
+      socialCallbackUrl('mastodon')
     );
     form.append('scope', this.scopes.join(' '));
 

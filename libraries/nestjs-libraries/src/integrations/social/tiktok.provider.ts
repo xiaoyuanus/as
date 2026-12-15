@@ -1,3 +1,4 @@
+import { socialCallbackUrl } from './legacy.callbacks';
 import {
   AnalyticsData,
   AuthTokenDetails,
@@ -348,11 +349,7 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
         'https://www.tiktok.com/v2/auth/authorize/' +
         `?client_key=${process.env.TIKTOK_CLIENT_ID}` +
         `&redirect_uri=${encodeURIComponent(
-          `${
-            process?.env?.FRONTEND_URL?.indexOf('https') === -1
-              ? 'https://redirectmeto.com/'
-              : ''
-          }${process?.env?.FRONTEND_URL}/integrations/social/tiktok`
+          socialCallbackUrl('tiktok')
         )}` +
         `&state=${state}` +
         `&response_type=code` +
@@ -373,11 +370,7 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
       code: params.code,
       grant_type: 'authorization_code',
       code_verifier: params.codeVerifier,
-      redirect_uri: `${
-        process?.env?.FRONTEND_URL?.indexOf('https') === -1
-          ? 'https://redirectmeto.com/'
-          : ''
-      }${process?.env?.FRONTEND_URL}/integrations/social/tiktok`,
+      redirect_uri: socialCallbackUrl('tiktok'),
     };
 
     const { access_token, refresh_token, scope, expires_in } = await (

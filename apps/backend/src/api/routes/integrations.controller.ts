@@ -4,6 +4,7 @@ import {
   Controller,
   Delete,
   Get,
+  HttpException,
   Param,
   Post,
   Put,
@@ -253,12 +254,8 @@ export class IntegrationsController {
     @Query('onboarding') onboarding: string,
     @GetOrgFromRequest() org: Organization
   ) {
-    if (
-      !this._integrationManager
-        .getAllowedSocialsIntegrations()
-        .includes(integration)
-    ) {
-      throw new Error('Integration not allowed');
+    if (!this._integrationManager.canConnectProvider(integration)) {
+      throw new HttpException('Integration not allowed', 400);
     }
 
     // A provider migrated via MIGRATE_PROVIDERS reconnects through its target
@@ -267,6 +264,10 @@ export class IntegrationsController {
     const migrateTo = refresh
       ? this._integrationManager.getMigrationTarget(integration)
       : undefined;
+
+    if (migrateTo && !this._integrationManager.canConnectProvider(migrateTo)) {
+      throw new HttpException('Integration not allowed', 400);
+    }
 
     const integrationProvider = this._integrationManager.getSocialIntegration(
       migrateTo || integration

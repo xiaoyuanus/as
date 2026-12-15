@@ -1,3 +1,4 @@
+import { socialCallbackUrl } from './legacy.callbacks';
 import {
   AuthTokenDetails,
   AutomationComment,
@@ -132,11 +133,7 @@ export class InstagramStandaloneProvider
         `https://www.instagram.com/oauth/authorize?enable_fb_login=0&client_id=${
           process.env.INSTAGRAM_APP_ID
         }&redirect_uri=${encodeURIComponent(
-          `${
-            process?.env.FRONTEND_URL?.indexOf('https') == -1
-              ? `https://redirectmeto.com/${process?.env.FRONTEND_URL}`
-              : `${process?.env.FRONTEND_URL}`
-          }/integrations/social/instagram-standalone`
+          socialCallbackUrl('instagram-standalone')
         )}&response_type=code&scope=${encodeURIComponent(
           requestedScopes(this).join(',')
         )}` + `&state=${state}`,
@@ -156,11 +153,7 @@ export class InstagramStandaloneProvider
     formData.append('grant_type', 'authorization_code');
     formData.append(
       'redirect_uri',
-      `${
-        process?.env.FRONTEND_URL?.indexOf('https') == -1
-          ? `https://redirectmeto.com/${process?.env.FRONTEND_URL}`
-          : `${process?.env.FRONTEND_URL}`
-      }/integrations/social/instagram-standalone`
+      socialCallbackUrl('instagram-standalone')
     );
     formData.append('code', params.code);
 

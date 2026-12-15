@@ -93,6 +93,21 @@ export class IntegrationManager {
       .includes(identifier);
   }
 
+  isComingSoonProvider(identifier: string) {
+    return (process.env.COMING_SOON_SOCIAL_PROVIDERS || '')
+      .split(',')
+      .some((provider) => provider.trim() === identifier);
+  }
+
+  canConnectProvider(identifier: string) {
+    const configured = process.env.CONNECTABLE_SOCIAL_PROVIDERS;
+    return (
+      this.getAllowedSocialsIntegrations().includes(identifier) &&
+      !this.isComingSoonProvider(identifier) &&
+      (!configured || configured.split(',').some((provider) => provider.trim() === identifier))
+    );
+  }
+
   // Note: a target provider that implements `reConnect` is not supported - the
   // connect callback would run reConnect with the old app-scoped id before the
   // migration is attempted.
@@ -130,10 +145,15 @@ export class IntegrationManager {
     return {
       social: await Promise.all(
         socialIntegrationList
-          .filter((p) => !this.isHiddenProvider(p.identifier))
+          .filter(
+            (p) =>
+              !this.isHiddenProvider(p.identifier) &&
+              (this.canConnectProvider(p.identifier) || this.isComingSoonProvider(p.identifier))
+          )
           .map(async (p) => ({
             name: p.name,
             identifier: p.identifier,
+            comingSoon: this.isComingSoonProvider(p.identifier),
             toolTip: p.toolTip,
             editor: p.editor,
             isExternal: !!p.externalUrl,
@@ -273,6 +293,7 @@ export class IntegrationManager {
       .filter(
         (p) =>
           !this.isHiddenProvider(p.identifier) &&
+          this.canConnectProvider(p.identifier) &&
           !p.externalUrl &&
           !p.customFields &&
           !p.isWeb3 &&

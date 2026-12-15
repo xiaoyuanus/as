@@ -1,3 +1,4 @@
+import { socialCallbackUrl } from './legacy.callbacks';
 import {
   AnalyticsData,
   AuthTokenDetails,
@@ -499,7 +500,7 @@ export class TumblrProvider extends SocialAbstract implements SocialProvider {
   }
 
   private redirectUri() {
-    return `${process.env.FRONTEND_URL}/integrations/social/tumblr`;
+    return socialCallbackUrl('tumblr');
   }
 
   private getAvatarUrl(blogName: string) {
