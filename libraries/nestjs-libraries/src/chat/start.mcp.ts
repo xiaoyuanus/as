@@ -9,6 +9,8 @@ import {
   selfHostedRelayEnabled,
 } from '@gitroom/nestjs-libraries/database/prisma/oauth/oauth.service';
 import { runWithContext } from './async.storage';
+import { PermissionsService } from '@gitroom/backend/services/auth/permissions/permissions.service';
+import { AuthorizationActions, Sections } from '@gitroom/backend/services/auth/permissions/permission.exception.class';
 import { createOAuthMiddleware } from './oauth-middleware';
 import { UPLOAD_WIDGET_URI, uploadWidgetHtml } from '@gitroom/nestjs-libraries/chat/ui/upload.widget';
 import { CLIPPING_WIDGET_URI, clippingWidgetHtml } from '@gitroom/nestjs-libraries/chat/ui/clipping.widget';
@@ -61,6 +63,7 @@ export const startMcp = async (app: INestApplication) => {
   const oauthService = app.get(OAuthService, { strict: false });
   const loadToolsService = app.get(LoadToolsService, { strict: false });
   const mcpRelayService = app.get(McpRelayService, { strict: false });
+  const permissionsService = app.get(PermissionsService, { strict: false });
 
   const resolveAuth = async (token: string) => {
     if (token.startsWith('pos_')) {
@@ -212,6 +215,30 @@ export const startMcp = async (app: INestApplication) => {
   });
   const openAiResources = withOpenAiMeta(appResources);
 
+  // Public Antares Social plugin: use existing library media and publishing
+  // tools. Paid image/video creation and unrelated widgets are not advertised.
+  const chatgptToolNames = new Set([
+    'integrationList', 'groupList', 'integrationConnectTool', 'integrationSchema',
+    'triggerTool', 'integrationSchedulePostTool', 'postsListTool',
+    'postSettingsTool', 'postAttachmentsTool', 'deletePostTool',
+    'mediaListTool', 'integrationAnalyticsTool', 'postAnalyticsTool',
+  ]);
+  const chatgptTools = Object.fromEntries(
+    Object.entries(tools).filter(([name]) => chatgptToolNames.has(name))
+  );
+  const chatgptResources = {
+    [ANALYTICS_WIDGET_URI]: appResources[ANALYTICS_WIDGET_URI],
+    [POSTS_WIDGET_URI]: appResources[POSTS_WIDGET_URI],
+  };
+  const chatgptServer = new MCPServer({
+    name: 'Antares Social',
+    version: '1.0.0',
+    protocolVersion: '2026-07-28',
+    tools: chatgptTools,
+    appResources: chatgptResources,
+    resources: withOpenAiMeta(chatgptResources),
+  });
+
   const serverConfig = {
     name: 'Antares Social MCP',
     version: '1.0.0',
@@ -268,20 +295,23 @@ export const startMcp = async (app: INestApplication) => {
   }
 
   // Two RFC 8414 path-based issuers backed by the same endpoints and code.
-  // /mcp-oauth-chatgpt is what the ChatGPT app submission points at: it does
-  // not advertise a registration_endpoint, so the OpenAI builder defaults to
-  // the pre-defined client credentials instead of DCR (a fresh path, because
-  // OpenAI kept serving its cached copy of the old /mcp-oauth metadata).
+  // The public ChatGPT plugin supports dynamic client registration. Its
+  // issuer and resource match the externally accessible URL, including /api.
   // /mcp-oauth-dynamic keeps DCR for Claude, Cursor and every other
   // self-registering client.
   // HubSpot agents follow the 2025-03-26 MCP authorization spec: they read the
   // metadata from the domain root of the MCP url (no path issuer), connect with
   // a pre-registered client instead of DCR and require the refresh_token
   // grant, so the root is answered only when that client is configured
+  const chatgptPath = '/mcp-oauth-chatgpt';
+  const chatgptResource = backendUrl!.replace(/\/+$/, '') + chatgptPath;
+  const discoveryPath = (path: string) =>
+    path === new URL(chatgptResource).pathname ? chatgptPath : path;
+
   const authorizationServers: Record<string, { issuer: string; registration: boolean; refresh: boolean }> = {
-    '/mcp-oauth-chatgpt': {
-      issuer: new URL('/mcp-oauth-chatgpt', process.env.NEXT_PUBLIC_BACKEND_URL!).toString(),
-      registration: false,
+    [chatgptPath]: {
+      issuer: chatgptResource,
+      registration: true,
       refresh: false,
     },
     '/mcp-oauth-dynamic': {
@@ -327,7 +357,9 @@ export const startMcp = async (app: INestApplication) => {
   const createResourceMiddleware = (mcpPath: string, authorizationServer: string) =>
     createOAuthMiddleware({
       oauth: {
-        resource: new URL(mcpPath, process.env.NEXT_PUBLIC_BACKEND_URL!).toString(),
+        resource: mcpPath === chatgptPath
+          ? chatgptResource
+          : new URL(mcpPath, process.env.NEXT_PUBLIC_BACKEND_URL!).toString(),
         authorizationServers: [authorizationServers[authorizationServer].issuer],
         scopesSupported: oauthScopes,
         validateToken: async (token: string) => {
@@ -351,8 +383,8 @@ export const startMcp = async (app: INestApplication) => {
       selfHostedServer?: MCPServer;
     }
   > = {
-    // ChatGPT app submission (pre-defined client credentials, no DCR)
-    '/mcp-oauth-chatgpt': { middleware: createResourceMiddleware('/mcp-oauth-chatgpt', '/mcp-oauth-chatgpt'), mcpServer: oauthServer, selfHostedServer },
+    // Antares Social public ChatGPT plugin (OAuth with DCR).
+    [chatgptPath]: { middleware: createResourceMiddleware(chatgptPath, chatgptPath), mcpServer: chatgptServer },
     // Former ChatGPT path, kept for connectors that were created against it
     '/mcp-oauth': { middleware: createResourceMiddleware('/mcp-oauth', '/mcp-oauth-dynamic'), mcpServer: oauthServer, selfHostedServer },
     // Claude connector directory submission
@@ -388,7 +420,7 @@ export const startMcp = async (app: INestApplication) => {
     // Only the paths in oauthResources are OAuth-protected.
     // Answering discovery on any other path (including the root, which clients
     // fall back to) makes them demand OAuth for /mcp/:id too
-    const resource = oauthResources[req.path];
+    const resource = oauthResources[discoveryPath(req.path)];
     if (!resource) {
       next();
       return;
@@ -399,7 +431,7 @@ export const startMcp = async (app: INestApplication) => {
   });
 
   app.use('/.well-known/oauth-authorization-server', async (req: Request, res: Response, next: () => void) => {
-    const server = authorizationServers[req.path];
+    const server = authorizationServers[discoveryPath(req.path)];
     if (!server) {
       next();
       return;
@@ -419,7 +451,7 @@ export const startMcp = async (app: INestApplication) => {
   });
 
   app.use('/.well-known/openid-configuration', async (req: Request, res: Response, next: () => void) => {
-    const server = authorizationServers[req.path];
+    const server = authorizationServers[discoveryPath(req.path)];
     // the root issuer is HubSpot's, which never gets email claims
     if (!server || !enableOidcEmailClaims || req.path === '/') {
       next();
@@ -469,7 +501,21 @@ export const startMcp = async (app: INestApplication) => {
 
     endListenStream(req, res);
     fixAcceptHeader(req);
-    await runWithContext({ requestId: token!, auth, relay: relay || undefined }, async () => {
+    const chatgpt = req.baseUrl === chatgptPath;
+    let mcpPlanAllowed: boolean | undefined;
+    let canCreatePost: boolean | undefined;
+    if (chatgpt && auth) {
+      const { options } = await permissionsService.getPackageOptions(auth.id);
+      mcpPlanAllowed = !process.env.STRIPE_PUBLISHABLE_KEY || options.public_api;
+      const ability = await permissionsService.check(
+        auth.id, auth.createdAt, 'USER',
+        [[AuthorizationActions.Create, Sections.POSTS_PER_MONTH]]
+      );
+      canCreatePost = ability.can(AuthorizationActions.Create, Sections.POSTS_PER_MONTH);
+    }
+    await runWithContext({
+      requestId: token!, auth, relay: relay || undefined, mcpPlanAllowed, canCreatePost,
+    }, async () => {
       await (relay ? selfHostedServer! : mcpServer).startHTTP({
         url: url,
         httpPath: url.pathname,

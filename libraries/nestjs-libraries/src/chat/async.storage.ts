@@ -4,6 +4,8 @@ import type { SelfHostedInstance } from '@gitroom/nestjs-libraries/chat/mcp.rela
 
 type Ctx = {
   requestId: string;
+  mcpPlanAllowed?: boolean;
+  canCreatePost?: boolean;
   auth: any; // replace with your org type if you have it, e.g. Organization
   // a self-hosted connection: where its tool calls are relayed to
   relay?: SelfHostedInstance & { id: string };

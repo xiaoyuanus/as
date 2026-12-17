@@ -7,6 +7,7 @@ import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/po
 import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
 import { AllProvidersSettings } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/all.providers.settings';
 import { Integration } from '@prisma/client';
+import { getContext } from '@gitroom/nestjs-libraries/chat/async.storage';
 import { checkAuth } from '@gitroom/nestjs-libraries/chat/auth.context';
 import { POSTS_WIDGET_URI } from '@gitroom/nestjs-libraries/chat/ui/posts.widget';
 import dayjs from 'dayjs';
@@ -101,6 +102,7 @@ A single LinkedIn post with one comment
 - socialPost array length will be 20
 - postsAndComments array length will be one
 
+Before scheduling or publishing, show the user the final content, channel, attachments and date, and wait for explicit confirmation.
 Do not use this to update or delete existing posts.
 On success, each item in output contains a previewUrl the user can open to see the post.
 If validation fails, the result contains output.errors describing what to fix; the call can be retried with corrected parameters.
@@ -139,7 +141,7 @@ If validation fails, the result contains output.errors describing what to fix; t
                     attachments: z
                       .array(attachment)
                       .describe(
-                        'The media of the post: either an uploaded media URL string, or { path, alt?, thumbnail?, thumbnailTimestamp? } where path is the uploaded media URL, alt is its alt text, thumbnail is the path of an uploaded jpeg/png (returned by uploadFromUrlTool) used as the video thumbnail / cover, and thumbnailTimestamp is the video frame to use as the cover, in milliseconds'
+                        'The media of the post: either an uploaded media URL string, or { path, alt?, thumbnail?, thumbnailTimestamp? } where path is the uploaded media URL, alt is its alt text, thumbnail is the path of an uploaded jpeg/png used as the video thumbnail / cover, and thumbnailTimestamp is the video frame to use as the cover, in milliseconds'
                       ),
                   })
                 )
@@ -201,12 +203,13 @@ If validation fails, the result contains output.errors describing what to fix; t
         checkAuth(inputData, context);
         const requestContext = context?.requestContext;
         if (
-          requestContext?.get('ui' as never) === 'true' &&
-          requestContext.get('canCreatePost' as never) !== true
+          getContext()?.canCreatePost === false ||
+          (requestContext?.get('ui' as never) === 'true' &&
+            requestContext.get('canCreatePost' as never) !== true)
         ) {
           return {
             output: {
-              errors: 'The workspace has reached its posting limit for this billing period.',
+              errors: 'The workspace has reached its posting limit for this billing period. Manage your subscription at https://antaressocial.com/billing.',
             },
           };
         }
