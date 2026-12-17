@@ -9,7 +9,7 @@ import ReactLoading from '@gitroom/frontend/components/layout/loading';
 import { deleteDialog } from '@gitroom/react/helpers/delete.dialog';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import clsx from 'clsx';
-import { pricing, webMonthlyPlans, webPlanLabels } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
+import { pricing, webMonthlyPlans, webPlanLabels, type WebMonthlyPlan } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 import { FAQComponent } from '@gitroom/frontend/components/billing/faq.component';
 import { useBillingFeatures } from '@gitroom/frontend/components/billing/first.billing.component';
 import { BillingHistory } from '@gitroom/frontend/components/billing/billing.history.component';
@@ -39,7 +39,7 @@ type SubscriptionWithPlatform = Subscription & {
 
 export const Prorate: FC<{
   period: 'MONTHLY' | 'YEARLY';
-  pack: 'STANDARD' | 'PRO';
+  pack: WebMonthlyPlan;
 }> = (props) => {
   const { period, pack } = props;
   const t = useT();
@@ -510,7 +510,7 @@ export const MainBillingComponent: FC<{
       : ''
     : 'FREE';
   const moveToCheckout = useCallback(
-    (billing: 'STANDARD' | 'PRO' | 'FREE', reactivate = false) =>
+    (billing: WebMonthlyPlan | 'FREE', reactivate = false) =>
       async () => {
         if (reactivate) {
           setLoading(true);
@@ -805,7 +805,7 @@ export const MainBillingComponent: FC<{
         : direction < 0
         ? t('billing_downgrade', 'Downgrade')
         : t('billing_switch_to_monthly', 'Switch to monthly'),
-      onClick: moveToCheckout(name as 'STANDARD' | 'PRO'),
+      onClick: moveToCheckout(name as WebMonthlyPlan),
       variant: !!subscription && direction < 0 ? 'simple' : 'primary',
     };
   };
@@ -856,7 +856,8 @@ export const MainBillingComponent: FC<{
       )}
       <div
         className={clsx(
-          'grid gap-[16px] grid-cols-2 mobile:!grid-cols-1'
+          'grid gap-[16px] grid-cols-2 mobile:!grid-cols-1',
+          plans.length === 3 && 'lg:grid-cols-3'
         )}
       >
         {plans.map((name) => {
@@ -882,7 +883,7 @@ export const MainBillingComponent: FC<{
                 name !== 'FREE' && (
                   <Prorate
                     period="MONTHLY"
-                    pack={name as 'STANDARD' | 'PRO'}
+                    pack={name as WebMonthlyPlan}
                   />
                 )
               }

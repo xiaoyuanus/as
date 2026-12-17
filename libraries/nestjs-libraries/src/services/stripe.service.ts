@@ -7,7 +7,7 @@ import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
 import { BillingSubscribeDto } from '@gitroom/nestjs-libraries/dtos/billing/billing.subscribe.dto';
 import { groupBy, omit } from 'lodash';
 import dayjs from 'dayjs';
-import { pricing, subscriptionTrialDays } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
+import { pricing, subscriptionTrialDays, type WebMonthlyPlan } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 import { AuthService } from '@gitroom/helpers/auth/auth.service';
 import { TrackService } from '@gitroom/nestjs-libraries/track/track.service';
 import { UsersService } from '@gitroom/nestjs-libraries/database/prisma/users/users.service';
@@ -181,7 +181,7 @@ export class StripeService extends PaymentProviderAbstract {
 
   async createSubscription(event: Stripe.CustomerSubscriptionCreatedEvent) {
     const { uniqueId, billing, period } = event.data.object.metadata as {
-      billing: 'STANDARD' | 'PRO';
+      billing: WebMonthlyPlan;
       period: 'MONTHLY' | 'YEARLY';
       uniqueId: string;
     };
@@ -246,7 +246,7 @@ export class StripeService extends PaymentProviderAbstract {
   }
   async updateSubscription(event: Stripe.CustomerSubscriptionUpdatedEvent) {
     const { uniqueId, billing, period } = event.data.object.metadata as {
-      billing: 'STANDARD' | 'PRO';
+      billing: WebMonthlyPlan;
       period: 'MONTHLY' | 'YEARLY';
       uniqueId: string;
     };
@@ -282,7 +282,7 @@ export class StripeService extends PaymentProviderAbstract {
     }
 
     const { uniqueId, billing, period } = survivor.metadata as {
-      billing: 'STANDARD' | 'PRO';
+      billing: WebMonthlyPlan;
       period: 'MONTHLY' | 'YEARLY';
       uniqueId: string;
     };
@@ -1397,7 +1397,7 @@ export class StripeService extends PaymentProviderAbstract {
       }
 
       const { billing, period } = subscription.metadata as {
-        billing: 'STANDARD' | 'PRO';
+        billing: WebMonthlyPlan;
         period: 'MONTHLY' | 'YEARLY';
       };
       if (!pricing[billing] || !period) {

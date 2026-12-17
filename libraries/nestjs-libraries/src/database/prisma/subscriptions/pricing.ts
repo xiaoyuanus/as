@@ -21,13 +21,14 @@ export interface PricingInnerInterface {
 export interface PricingInterface {
   [key: string]: PricingInnerInterface;
 }
-export const webMonthlyPlans = ['STANDARD', 'PRO'] as const;
+export const webMonthlyPlans = ['STANDARD', 'PRO', 'ULTIMATE'] as const;
+export type WebMonthlyPlan = (typeof webMonthlyPlans)[number];
 export const webPlanLabels: Record<string, string> = {
   FREE: 'Free',
   STANDARD: 'Standard',
   TEAM: 'Team',
   PRO: 'Premium',
-  ULTIMATE: 'Ultimate',
+  ULTIMATE: 'Professional',
 };
 
 export const pricing: PricingInterface = {
@@ -113,22 +114,22 @@ export const pricing: PricingInterface = {
   },
   ULTIMATE: {
     current: 'ULTIMATE',
-    month_price: 99,
+    month_price: 99.99,
     year_price: 950,
-    channel: 100,
-    posts_per_month: 1000000,
-    image_generation_count: 500,
+    channel: 50,
+    posts_per_month: 2000,
+    image_generation_count: 0,
     community_features: true,
     team_members: true,
     featured_by_gitroom: true,
-    ai: true,
+    ai: false,
     import_from_channels: true,
-    image_generator: true,
+    image_generator: false,
     public_api: true,
-    webhooks: 10000,
+    webhooks: 100,
     autoPost: true,
-    generate_videos: 60,
-    clipping_minutes: 600,
+    generate_videos: 0,
+    clipping_minutes: 0,
     automation_runs: 30000,
   },
 };
@@ -139,10 +140,11 @@ export const subscriptionTrialDays = 7;
 export const iosMonthlyProducts = {
   STANDARD: 'com.asstandard.monthly',
   PRO: 'com.aspremium.monthly',
+  ULTIMATE: 'com.asprofessional.monthly',
 } as const;
 
 export function hasWritingAssistant(plan: PricingInnerInterface) {
-  return plan.ai || plan.current === 'PRO';
+  return plan.ai || ['PRO', 'ULTIMATE'].includes(plan.current);
 }
 
 export function getSubscriptionPlanFeatures(tier: string) {

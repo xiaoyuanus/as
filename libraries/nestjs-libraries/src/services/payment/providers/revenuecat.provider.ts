@@ -170,6 +170,9 @@ export class RevenueCatProvider extends PaymentProviderAbstract {
     if (productId === iosMonthlyProducts.PRO) {
       return { billing: 'PRO', period: 'MONTHLY' } as const;
     }
+    if (productId === iosMonthlyProducts.ULTIMATE) {
+      return { billing: 'ULTIMATE', period: 'MONTHLY' } as const;
+    }
 
     const parts = productId.split(/[._]/);
     const period = (parts.pop() || '').toUpperCase();

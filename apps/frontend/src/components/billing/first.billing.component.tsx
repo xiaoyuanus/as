@@ -273,6 +273,7 @@ export const FirstBillingComponent = () => {
                   aria-pressed={key === tier}
                   className={clsx(
                     'cursor-pointer select-none min-w-0 h-[124px] p-[24px] tablet:p-[15px] rounded-[20px] flex flex-col border-[1.5px]',
+                    key === 'ULTIMATE' && 'col-span-2',
                     key === tier ? 'border-btnPrimary' : 'border-newColColor'
                   )}
                 >
