@@ -7,7 +7,7 @@ import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
 import { BillingSubscribeDto } from '@gitroom/nestjs-libraries/dtos/billing/billing.subscribe.dto';
 import { groupBy, omit } from 'lodash';
 import dayjs from 'dayjs';
-import { pricing } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
+import { pricing, subscriptionTrialDays } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 import { AuthService } from '@gitroom/helpers/auth/auth.service';
 import { TrackService } from '@gitroom/nestjs-libraries/track/track.service';
 import { UsersService } from '@gitroom/nestjs-libraries/database/prisma/users/users.service';
@@ -793,7 +793,7 @@ export class StripeService extends PaymentProviderAbstract {
         `/launches?onboarding=true&trialStart=true&check=${uniqueId}${isUtm}`,
       mode: 'subscription',
       subscription_data: {
-        ...(allowTrial ? { trial_period_days: 7 } : {}),
+        ...(allowTrial ? { trial_period_days: subscriptionTrialDays } : {}),
         metadata: {
           service: 'gitroom',
           ...body,
@@ -854,7 +854,7 @@ export class StripeService extends PaymentProviderAbstract {
         `/launches?onboarding=true&trialStart=true&check=${uniqueId}${isUtm}`,
       mode: 'subscription',
       subscription_data: {
-        ...(allowTrial ? { trial_period_days: 7 } : {}),
+        ...(allowTrial ? { trial_period_days: subscriptionTrialDays } : {}),
         metadata: {
           service: 'gitroom',
           ...body,

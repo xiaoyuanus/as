@@ -8,7 +8,7 @@ import {
 } from '@gitroom/nestjs-libraries/services/payment/payment.provider.interface';
 import { SubscriptionService } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.service';
 import { OrganizationService } from '@gitroom/nestjs-libraries/database/prisma/organizations/organization.service';
-import { pricing } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
+import { iosMonthlyProducts, pricing } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 
 import { REVENUECAT_PROVIDER } from '@gitroom/nestjs-libraries/services/payment/payment.providers';
 
@@ -164,6 +164,13 @@ export class RevenueCatProvider extends PaymentProviderAbstract {
   }
 
   private parseProductId(productId: string) {
+    if (productId === iosMonthlyProducts.STANDARD) {
+      return { billing: 'STANDARD', period: 'MONTHLY' } as const;
+    }
+    if (productId === iosMonthlyProducts.PRO) {
+      return { billing: 'PRO', period: 'MONTHLY' } as const;
+    }
+
     const parts = productId.split(/[._]/);
     const period = (parts.pop() || '').toUpperCase();
     const billing = (parts.pop() || '').toUpperCase();

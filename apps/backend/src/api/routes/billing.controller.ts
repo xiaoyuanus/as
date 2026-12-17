@@ -30,7 +30,7 @@ import {
   Sections,
 } from '@gitroom/backend/services/auth/permissions/permission.exception.class';
 import dayjs from 'dayjs';
-import { webMonthlyPlans } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
+import { getSubscriptionPlans, webMonthlyPlans } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 
 @ApiTags('Billing')
 @Controller('/billing')
@@ -184,6 +184,11 @@ export class BillingController {
       }
       throw new HttpException((e as Error)?.message || 'Sync failed', 400);
     }
+  }
+
+  @Get('/plans')
+  getPlans() {
+    return { plans: getSubscriptionPlans() };
   }
 
   @Get('/portal')

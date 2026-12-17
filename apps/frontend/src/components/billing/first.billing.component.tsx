@@ -20,7 +20,7 @@ import { AttachToFeedbackIcon } from '@gitroom/frontend/components/new-layout/se
 import NotificationComponent from '@gitroom/frontend/components/notifications/notification.component';
 import dynamic from 'next/dynamic';
 import { LogoTextComponent } from '@gitroom/frontend/components/ui/logo-text.component';
-import { pricing, webMonthlyPlans, webPlanLabels } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
+import { getSubscriptionPlanFeatures, pricing, subscriptionTrialDays, webMonthlyPlans, webPlanLabels } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 import clsx from 'clsx';
 import { LoadingComponent } from '@gitroom/frontend/components/layout/loading';
 import { CheckIconComponent } from '@gitroom/frontend/components/ui/check.icon.component';
@@ -288,6 +288,14 @@ export const FirstBillingComponent = () => {
                 </button>
               ))}
             </div>
+            {user?.allowTrial && (
+              <div className="mt-[12px] text-sm">
+                {t('billing_trial_then_monthly', '{{days}}-day free trial, then {{price}} per month.', {
+                  days: subscriptionTrialDays,
+                  price: '$' + pricing[tier].month_price.toFixed(2),
+                })}
+              </div>
+            )}
             <div className="flex flex-col mt-[54px] gap-[24px] tablet:mt-[40px]">
               <div className="text-[24px] font-[700]">
                 {t('billing_features', 'Features')}
@@ -315,6 +323,13 @@ export const useBillingFeatures = (tier: string) => {
   const t = useT();
   const { automations } = useVariables();
   const features = useMemo(() => {
+    if (webMonthlyPlans.some((plan) => plan === tier)) {
+      return getSubscriptionPlanFeatures(tier).map(({ key, label, value }) => ({
+        key,
+        defaultValue: label,
+        prefix: value,
+      }));
+    }
     const currentPricing = pricing[tier];
     const channelsOr = currentPricing.channel;
     const list: FeatureItem[] = [];

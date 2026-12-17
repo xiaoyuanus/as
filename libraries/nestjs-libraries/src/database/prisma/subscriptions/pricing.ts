@@ -53,7 +53,7 @@ export const pricing: PricingInterface = {
   },
   STANDARD: {
     current: 'STANDARD',
-    month_price: 11.99,
+    month_price: 9.99,
     year_price: 278,
     channel: 5,
     posts_per_month: 100,
@@ -132,3 +132,46 @@ export const pricing: PricingInterface = {
     automation_runs: 30000,
   },
 };
+
+
+export const subscriptionTrialDays = 7;
+
+export const iosMonthlyProducts = {
+  STANDARD: 'com.asstandard.monthly',
+  PRO: 'com.aspremium.monthly',
+} as const;
+
+export function hasWritingAssistant(plan: PricingInnerInterface) {
+  return plan.ai || plan.current === 'PRO';
+}
+
+export function getSubscriptionPlanFeatures(tier: string) {
+  const plan = pricing[tier];
+  return [
+    { key: 'billing_channels', label: 'Connected social accounts', value: plan.channel ?? 0 },
+    { key: 'billing_posts_per_month', label: 'Posts per month', value: plan.posts_per_month },
+    { key: 'billing_publish_schedule', label: 'Drafts, scheduling, and publishing' },
+    { key: 'billing_plan_signatures', label: 'Saved post signatures' },
+    { key: 'billing_media_library_upload_limits', label: 'Media library · up to 10 MB per image or 1 GB per video' },
+    ...(plan.team_members
+      ? [{ key: 'billing_unlimited_team_members', label: 'Unlimited team members' }]
+      : []),
+    ...(hasWritingAssistant(plan)
+      ? [{ key: 'billing_writing_assistant', label: 'Antares Social Agent for writing and scheduling' }]
+      : []),
+    ...(plan.public_api
+      ? [{ key: 'billing_external_agent_mcp', label: 'Connect your own AI agent via MCP or API' }]
+      : []),
+  ];
+}
+
+export function getSubscriptionPlans() {
+  return webMonthlyPlans.map((id) => ({
+    id,
+    name: webPlanLabels[id],
+    webMonthlyUsd: pricing[id].month_price,
+    iosProductId: iosMonthlyProducts[id],
+    trialDays: subscriptionTrialDays,
+    features: getSubscriptionPlanFeatures(id),
+  }));
+}
