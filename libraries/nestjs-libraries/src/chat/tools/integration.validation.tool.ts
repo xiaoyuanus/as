@@ -1,3 +1,4 @@
+import { assertExternalPlatformAccess, isManualOnlyPlatform } from '@gitroom/nestjs-libraries/integrations/external-platform-policy';
 import { AgentToolInterface } from '@gitroom/nestjs-libraries/chat/agent.tool.interface';
 import { createTool } from '@mastra/core/tools';
 import { z } from 'zod';
@@ -40,6 +41,7 @@ export class IntegrationValidationTool implements AgentToolInterface {
           .string()
           .describe(
             `platform identifier (${socialIntegrationList
+              .filter((p) => !isManualOnlyPlatform(p.identifier))
               .map((p) => p.identifier)
               .join(', ')})`
           ),
@@ -84,6 +86,7 @@ export class IntegrationValidationTool implements AgentToolInterface {
       }),
       execute: async (inputData, context) => {
         checkAuth(inputData, context);
+        assertExternalPlatformAccess(inputData.platform);
         const integration = socialIntegrationList.find(
           (p) => p.identifier === inputData.platform
         )!;

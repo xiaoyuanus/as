@@ -67,5 +67,15 @@ fi
 "${compose[@]}" up -d --wait postiz-postgres postiz-redis temporal
 "${compose[@]}" run --rm --no-deps postiz pnpm run prisma-db-push
 "${compose[@]}" up -d --wait --wait-timeout 160 postiz
+
+# Caddy serves the public legal documents from this directory on Antares Social.
+legal_dir=${ANTARES_LEGAL_DIR:-/var/www/antares-legal}
+if [[ -d "$legal_dir" ]]; then
+  for legal_file in privacy.html termofuse.pdf; do
+    install -m 644 "$POSTIZ_RELEASE_DIR/deploy/legal/$legal_file" "$legal_dir/$legal_file.new"
+    mv "$legal_dir/$legal_file.new" "$legal_dir/$legal_file"
+  done
+fi
+
 printf '%s\n' "$revision" > "$state/active-revision"
 "${compose[@]}" ps

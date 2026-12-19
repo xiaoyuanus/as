@@ -1,3 +1,4 @@
+import { assertManualOnlyPlatform, isExternalPlatformAccess } from '@gitroom/nestjs-libraries/integrations/external-platform-policy';
 import {
   BadRequestException,
   Injectable,
@@ -179,6 +180,7 @@ export class PostsService {
   }
 
   async getPostTimeline(postId: string, orgId: string) {
+    if (isExternalPlatformAccess()) await this._postRepository.assertManualOnlyPostReferences(orgId, [postId]);
     return this._postRepository.getPostTimeline(postId, orgId);
   }
 
@@ -1227,6 +1229,22 @@ export class PostsService {
     creationMethod: CreationMethod,
     keepGroup = false
   ): Promise<any[]> {
+    // Preflight every destination and existing post/group before any writes.
+    if (isExternalPlatformAccess() || ['API', 'CLI', 'MCP', 'AUTOPOST'].includes(creationMethod)) {
+      for (const post of body.posts) {
+        const integration = await this._integrationService.getIntegrationById(orgId, post.integration.id);
+        assertManualOnlyPlatform(integration?.providerIdentifier);
+        assertManualOnlyPlatform(post.settings?.__type);
+      }
+      await this._postRepository.assertManualOnlyPostReferences(
+        orgId,
+        body.posts.flatMap((post) => (post.value || []).flatMap((value) => [
+          value.id,
+          ...Array.from((value.content || '').matchAll(/\(post:([a-zA-Z0-9-_]+)\)/g), (match) => match[1]),
+        ]).filter(Boolean)),
+        body.posts.map((post) => post.group).filter(Boolean)
+      );
+    }
     const postList = [];
     const batchId = uuidv4();
 

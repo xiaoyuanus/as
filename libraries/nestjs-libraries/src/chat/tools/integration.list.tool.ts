@@ -1,3 +1,4 @@
+import { manualOnlyPlatforms } from '@gitroom/nestjs-libraries/integrations/external-platform-policy';
 import {
   AgentToolInterface,
 } from '@gitroom/nestjs-libraries/chat/agent.tool.interface';
@@ -15,7 +16,7 @@ export class IntegrationListTool implements AgentToolInterface {
   run() {
     return createTool({
       id: 'integrationList',
-      description: `This tool list available integrations to schedule posts to. Optionally pass a group id (from the groupList tool) to only list integrations belonging to that group`,
+      description: `List available integrations for scheduling posts. ${[...manualOnlyPlatforms].join(', ')} require manual publishing in the Antares Social editor and are excluded. Optionally pass a group id (from the groupList tool) to only list integrations belonging to that group`,
       inputSchema: z.object({
         group: z
           .string()

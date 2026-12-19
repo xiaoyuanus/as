@@ -1,3 +1,4 @@
+import { assertExternalPlatformAccess, assertManualOnlyPlatform, isExternalPlatformAccess, isManualOnlyPlatform, manualOnlyPlatforms } from '@gitroom/nestjs-libraries/integrations/external-platform-policy';
 import { PrismaRepository } from '@gitroom/nestjs-libraries/database/prisma/prisma.service';
 import { Injectable } from '@nestjs/common';
 import { Post as PostBody } from '@gitroom/nestjs-libraries/dtos/posts/create.post.dto';
@@ -240,6 +241,7 @@ export class PostsRepository {
       integration: {
         deletedAt: null as any,
         organizationId: orgId,
+        ...(isExternalPlatformAccess() ? { providerIdentifier: { notIn: [...manualOnlyPlatforms] } } : {}),
         ...(query.customer ? { customerId: query.customer } : {}),
       },
       deletedAt: null as Date | null,
@@ -620,7 +622,24 @@ export class PostsRepository {
     return { posts, hasMore, cursor };
   }
 
+  async assertManualOnlyPostReferences(orgId: string | undefined, ids: string[], groups: string[] = []) {
+    if (!ids.length && !groups.length) return;
+    const post = await this._post.model.post.findFirst({
+      where: {
+        ...(orgId ? { organizationId: orgId } : {}),
+        OR: [
+          ...(ids.length ? [{ id: { in: ids } }] : []),
+          ...(groups.length ? [{ group: { in: groups } }] : []),
+        ],
+        integration: { providerIdentifier: { in: [...manualOnlyPlatforms] } },
+      },
+      select: { integration: { select: { providerIdentifier: true } } },
+    });
+    assertManualOnlyPlatform(post?.integration.providerIdentifier);
+  }
+
   async deletePost(orgId: string, group: string) {
+    if (isExternalPlatformAccess()) await this.assertManualOnlyPostReferences(orgId, [], [group]);
     await this._post.model.post.updateMany({
       where: {
         organizationId: orgId,
@@ -694,6 +713,7 @@ export class PostsRepository {
     orgId?: string,
     isFirst?: boolean
   ) {
+    if (isExternalPlatformAccess()) await this.assertManualOnlyPostReferences(orgId, [id]);
     const post = await this._post.model.post.findUnique({
       where: {
         id,
@@ -963,7 +983,7 @@ export class PostsRepository {
         batchId: existingBatchId || batchId,
         intervalInDays: inter ? +inter : null,
         approvedSubmitForOrder: APPROVED_SUBMIT_FOR_ORDER.NO,
-        ...(type === 'create' ? { creationMethod } : {}),
+        ...(type === 'create' || (creationMethod === 'WEB' && isManualOnlyPlatform(body.settings.__type)) ? { creationMethod } : {}),
         ...(state === 'update'
           ? {}
           : {
@@ -1150,6 +1170,7 @@ export class PostsRepository {
       },
     });
 
+    assertExternalPlatformAccess(post?.integration.providerIdentifier);
     return this.decryptIntegration(post);
   }
 

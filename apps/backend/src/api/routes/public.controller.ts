@@ -1,3 +1,4 @@
+import { withExternalPlatformAccess } from '@gitroom/nestjs-libraries/integrations/external-platform-policy';
 import {
   Body,
   Controller,
@@ -134,7 +135,7 @@ export class PublicController {
   async getPreview(@Param('id') id: string) {
     // the batch only links the posts in the dashboard, it stays out of the
     // public preview
-    return (await this._postsService.getPostsRecursively(id, true)).map(
+    return (await withExternalPlatformAccess(() => this._postsService.getPostsRecursively(id, true))).map(
       ({ childrenPost, batchId, automationId, ...p }) => ({
         ...p,
         ...(p.integration
@@ -154,7 +155,7 @@ export class PublicController {
 
   @Get(`/posts/:id/comments`)
   async getComments(@Param('id') postId: string) {
-    return { comments: await this._postsService.getComments(postId) };
+    return { comments: await withExternalPlatformAccess(() => this._postsService.getComments(postId)) };
   }
 
   @Post(`/posts/:id/comments`)
@@ -163,7 +164,7 @@ export class PublicController {
     @Body() body: CreatePublicCommentDto,
     @RealIP() ip: string
   ) {
-    return this._postsService.createPublicComment(postId, body, null, ip);
+    return withExternalPlatformAccess(() => this._postsService.createPublicComment(postId, body, null, ip));
   }
 
   @Post('/t')

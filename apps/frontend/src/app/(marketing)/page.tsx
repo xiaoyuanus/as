@@ -54,7 +54,7 @@ const features = [
   },
   {
     title: 'API and agent access',
-    description: 'Use the public API or an MCP-compatible assistant to work with connected channels.',
+    description: 'Use the public API or an MCP-compatible assistant to work with supported channels. YouTube is available for manual publishing only.',
   },
 ];
 
@@ -147,7 +147,7 @@ export default function MarketingHome() {
             <div>
               <h2 className="text-4xl font-bold tracking-tight sm:text-5xl">Connect the tools you already use.</h2>
               <p className="mt-5 max-w-[48ch] text-lg leading-relaxed text-[#625553]">
-                Connect an AI assistant through MCP, or use the public API to add social publishing to your own workflow. Drafts and scheduled posts still appear in your calendar.
+                Connect an AI assistant through MCP, or use the public API to add social publishing to your own workflow. Drafts and scheduled posts still appear in your calendar. YouTube is excluded from the public API, MCP, connectors and AI agent actions. Connect and publish to YouTube directly in the Antares Social web or iOS editor, where you review and explicitly approve each upload.
               </p>
               <Link href="/settings?tab=agents" className="mt-6 inline-flex font-bold text-btnPrimary underline-offset-4 hover:underline">
                 Open agent and API settings <span aria-hidden="true">&nbsp;→</span>

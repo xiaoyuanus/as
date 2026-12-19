@@ -1,3 +1,4 @@
+import { isExternalPlatformAccess, manualOnlyPlatforms } from '@gitroom/nestjs-libraries/integrations/external-platform-policy';
 import { PrismaRepository } from '@gitroom/nestjs-libraries/database/prisma/prisma.service';
 import { Injectable } from '@nestjs/common';
 import { createHash } from 'crypto';
@@ -927,6 +928,13 @@ export class IntegrationRepository {
     return byIntegration;
   }
 
+  async hasManualOnlyChannels(org: string) {
+    return !!(await this._integration.model.integration.findFirst({
+      where: { organizationId: org, providerIdentifier: { in: [...manualOnlyPlatforms] } },
+      select: { id: true },
+    }));
+  }
+
   async getChannelHealth(org: string, includeDeleted = false) {
     const [integrations, lastPublished, lastErrored] = await Promise.all([
       this._integration.model.integration.findMany({
@@ -1320,6 +1328,7 @@ export class IntegrationRepository {
     return this._integration.model.integration.findMany({
       where: {
         ...(integrationsId ? { id: integrationsId } : {}),
+        ...(isExternalPlatformAccess() ? { providerIdentifier: { notIn: [...manualOnlyPlatforms] } } : {}),
         organizationId: orgId,
         disabled: false,
         deletedAt: null,

@@ -1,3 +1,4 @@
+import { assertManualOnlyPlatform, assertExternalPlatformAccess, filterExternalPlatforms, isExternalPlatformAccess } from '@gitroom/nestjs-libraries/integrations/external-platform-policy';
 import {
   forwardRef,
   HttpException,
@@ -246,12 +247,18 @@ export class IntegrationService {
     return this._integrationRepository.updateOnCustomerName(org, id, name);
   }
 
-  getIntegrationsList(org: string) {
-    return this._integrationRepository.getIntegrationsList(org);
+  async getIntegrationsList(org: string) {
+    return filterExternalPlatforms(
+      await this._integrationRepository.getIntegrationsList(org),
+      (integration) => integration.providerIdentifier
+    );
   }
 
-  getChannelHealth(org: string, includeDeleted = false) {
-    return this._integrationRepository.getChannelHealth(org, includeDeleted);
+  async getChannelHealth(org: string, includeDeleted = false) {
+    return filterExternalPlatforms(
+      await this._integrationRepository.getChannelHealth(org, includeDeleted),
+      (integration) => integration.providerIdentifier
+    );
   }
 
   // Only for providers that cannot post without a selected page: the channel
@@ -290,8 +297,14 @@ export class IntegrationService {
     return this._integrationRepository.updateNameAndUrl(id, name, url);
   }
 
-  getIntegrationById(org: string, id: string) {
-    return this._integrationRepository.getIntegrationById(org, id);
+  async getIntegrationById(org: string, id: string) {
+    const integration = await this._integrationRepository.getIntegrationById(org, id);
+    assertExternalPlatformAccess(integration?.providerIdentifier);
+    return integration;
+  }
+
+  async hasManualOnlyChannels(org: string) {
+    return this._integrationRepository.hasManualOnlyChannels(org);
   }
 
   getIntegrationByInternalId(org: string, internalId: string) {
@@ -522,6 +535,7 @@ export class IntegrationService {
   }
 
   async getPostsForChannel(org: string, id: string) {
+    if (isExternalPlatformAccess()) await this.getIntegrationById(org, id);
     return this._integrationRepository.getPostsForChannel(org, id);
   }
 
@@ -753,6 +767,7 @@ export class IntegrationService {
     redirectUrl?: string,
     allowMultiple?: boolean
   ) {
+    assertManualOnlyPlatform(integration);
     if (
       !this._integrationManager
         .getAllowedSocialsIntegrations()
@@ -828,6 +843,7 @@ export class IntegrationService {
         HttpStatus.NOT_FOUND
       );
     }
+    assertManualOnlyPlatform(link.integration);
     return link;
   }
 
@@ -1269,6 +1285,9 @@ export class IntegrationService {
     orgId: string,
     integrationsId?: string
   ): Promise<number[]> {
+    if (isExternalPlatformAccess() && integrationsId) {
+      await this.getIntegrationById(orgId, integrationsId);
+    }
     const findTimes = await this._integrationRepository.getPostingTimes(
       orgId,
       integrationsId

@@ -1,3 +1,4 @@
+import { assertExternalPlatformAccess } from '@gitroom/nestjs-libraries/integrations/external-platform-policy';
 import { HttpException, Injectable } from '@nestjs/common';
 import { Organization } from '@prisma/client';
 import { ApplicationFailure, TypedSearchAttributes } from '@temporalio/common';
@@ -177,6 +178,7 @@ export class ClippingService {
   }
 
   async startClipping(org: Organization, body: ClippingDto) {
+    assertExternalPlatformAccess('youtube');
     if (
       !this.ingest ||
       !this.clipper ||
@@ -296,6 +298,7 @@ export class ClippingService {
   }
 
   async getClipping(org: string, id: string) {
+    assertExternalPlatformAccess('youtube');
     const clipping = await this._clippingRepository.getClipping(org, id);
     if (!clipping) {
       throw new HttpException('Clipping not found', 404);
@@ -383,6 +386,7 @@ export class ClippingService {
   }
 
   getClippings(org: string, page: number) {
+    assertExternalPlatformAccess('youtube');
     return this._clippingRepository.getClippings(org, page);
   }
 

@@ -1,3 +1,4 @@
+import { isManualOnlyPlatform, manualOnlyPlatformMessage } from '@gitroom/nestjs-libraries/integrations/external-platform-policy';
 import { Injectable } from '@nestjs/common';
 import {
   Activity,
@@ -385,6 +386,10 @@ export class PostActivity {
     posts: Post[],
     allowPending: boolean
   ) {
+    if (isManualOnlyPlatform(integration.providerIdentifier) &&
+        posts.some((post) => ['API', 'CLI', 'MCP', 'AUTOPOST'].includes(post.creationMethod))) {
+      throw new BadBody(integration.providerIdentifier, '{}', Buffer.from('{}'), manualOnlyPlatformMessage(integration.providerIdentifier));
+    }
     // The channel still holds the account id of the login step: no page was
     // selected, so the platform would reject the post. Thrown as BadBody so
     // every workflow version - frozen once on main - fails the post with this
@@ -590,6 +595,8 @@ export class PostActivity {
     // Webhooks are best-effort and run after the post already published, so a
     // failure here must not fail the workflow.
     try {
+      const integration = await this._integrationService.getIntegrationById(orgId, integrationId);
+      if (!integration || isManualOnlyPlatform(integration.providerIdentifier)) return;
       const webhooks = (await this._webhookService.getWebhooks(orgId)).filter(
         (f) => {
           return (

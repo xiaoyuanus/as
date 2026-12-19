@@ -1,3 +1,4 @@
+import { withExternalPlatformAccess } from '@gitroom/nestjs-libraries/integrations/external-platform-policy';
 import { HttpStatus, Injectable, Logger, NestMiddleware } from '@nestjs/common';
 import { Request, Response, NextFunction } from 'express';
 import { Organization, Role } from '@prisma/client';
@@ -114,6 +115,6 @@ export class PublicAuthMiddleware implements NestMiddleware {
       // @ts-ignore
       paymentId: req.org.paymentId,
     });
-    next();
+    withExternalPlatformAccess(next);
   }
 }

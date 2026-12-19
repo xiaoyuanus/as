@@ -1,3 +1,4 @@
+import { isManualOnlyPlatform } from '@gitroom/nestjs-libraries/integrations/manual-only-platforms';
 import { AgentToolInterface } from '@gitroom/nestjs-libraries/chat/agent.tool.interface';
 import { createTool } from '@mastra/core/tools';
 import { z } from 'zod';
@@ -13,7 +14,7 @@ export class ClippingTool implements AgentToolInterface {
   name = 'clippingTool';
 
   available() {
-    return UploadFactory.clippingEnabled();
+    return !isManualOnlyPlatform('youtube') && UploadFactory.clippingEnabled();
   }
 
   run() {

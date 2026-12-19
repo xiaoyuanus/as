@@ -1,3 +1,4 @@
+import { withExternalPlatformAccess, manualOnlyPlatforms } from '@gitroom/nestjs-libraries/integrations/external-platform-policy';
 import { Injectable } from '@nestjs/common';
 import { Agent } from '@mastra/core/agent';
 import { createOpenAI } from '@ai-sdk/openai';
@@ -35,10 +36,15 @@ export class LoadToolsService {
           .filter((p) => !!p.mcpOnly === mcpOnly)
           .filter((p) => !allowedNames || allowedNames.has(p.name))
           .filter((p) => !p.available || p.available())
-          .map(async (p) => ({
-            name: p.name as string,
-            tool: await p.run(),
-          }))
+          .map(async (p) => {
+            const tool = await p.run();
+            const execute = tool.execute;
+            if (execute) {
+              tool.execute = (...args: Parameters<typeof execute>) =>
+                withExternalPlatformAccess(() => execute.apply(tool, args));
+            }
+            return { name: p.name as string, tool };
+          })
       )
     ).reduce(
       (all, current) => ({
@@ -79,6 +85,11 @@ export class LoadToolsService {
         media the user has already uploaded. Use attachments selected in the
         current request, or find the requested file with mediaListTool. Never
         invent an attachment URL or upload media from a URL.
+        YouTube and other manual-only platforms (${[...manualOnlyPlatforms].join(', ')})
+        cannot be connected, read, scheduled, or published through this agent.
+        If asked to publish to one of them, tell the user to publish manually in
+        the Antares Social editor at https://antaressocial.com/launches. You may
+        still help write a title, description, or script from user-provided text.
         Before posting, identify the channel and check its rules with
         integrationSchema. Show the final copy, attachments, channel, and
         publish time, and wait for the user's confirmation before using

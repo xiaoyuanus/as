@@ -1,3 +1,4 @@
+import { isManualOnlyPlatform } from '@gitroom/nestjs-libraries/integrations/external-platform-policy';
 import { AgentToolInterface } from '@gitroom/nestjs-libraries/chat/agent.tool.interface';
 import { createTool } from '@mastra/core/tools';
 import { z } from 'zod';
@@ -42,6 +43,7 @@ If the URL cannot be created, the result contains output.errors explaining why.
           .describe(
             `platform identifier (${this._integrationManager
               .getLinkableSocialsIntegrations()
+              .filter((provider) => !isManualOnlyPlatform(provider))
               .join(', ')})`
           ),
         redirectUrl: z

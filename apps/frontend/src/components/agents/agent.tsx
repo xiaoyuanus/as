@@ -1,5 +1,6 @@
 'use client';
 
+import { isManualOnlyPlatform } from '@gitroom/nestjs-libraries/integrations/manual-only-platforms';
 import React, {
   createContext,
   FC,
@@ -101,7 +102,7 @@ export const AgentList: FC<{ onChange: (arr: any[]) => void }> = ({
 
   const sortedIntegrations = useMemo(() => {
     return orderBy(
-      data || [],
+      (data || []).filter((integration: { identifier: string }) => !isManualOnlyPlatform(integration.identifier)),
       ['type', 'disabled', 'identifier'],
       ['desc', 'asc', 'asc']
     );

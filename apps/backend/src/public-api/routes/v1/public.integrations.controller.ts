@@ -1,3 +1,4 @@
+import { assertExternalPlatformAccess } from '@gitroom/nestjs-libraries/integrations/external-platform-policy';
 import {
   BadRequestException,
   Body,
@@ -352,6 +353,7 @@ export class PublicIntegrationsController {
     @GetOrgFromRequest() org: Organization
   ) {
     Sentry.metrics.count('public_api-request', 1);
+    assertExternalPlatformAccess(integration);
     if (!this._integrationManager.canConnectProvider(integration)) {
       throw new HttpException({ msg: 'Integration not allowed' }, 400);
     }
@@ -363,6 +365,8 @@ export class PublicIntegrationsController {
       ? this._integrationManager.getMigrationTarget(integration)
       : undefined;
 
+    assertExternalPlatformAccess(migrateTo);
+    if (refresh) await this._integrationService.getIntegrationById(org.id, refresh);
     if (migrateTo && !this._integrationManager.canConnectProvider(migrateTo)) {
       throw new HttpException('Integration not allowed', 400);
     }
@@ -504,6 +508,9 @@ export class PublicIntegrationsController {
   ) {
     Sentry.metrics.count('public_api-request', 1);
 
+    if (await this._integrationService.hasManualOnlyChannels(org.id)) {
+      throw new HttpException('Activity for this workspace is available in the Antares Social dashboard.', 403);
+    }
     const from = query.from ? dayjs(query.from) : dayjs().subtract(30, 'day');
     const to = query.to ? dayjs(query.to) : dayjs();
 
@@ -540,6 +547,9 @@ export class PublicIntegrationsController {
     @Query() query: GetNotificationsDto
   ) {
     Sentry.metrics.count('public_api-request', 1);
+    if (await this._integrationService.hasManualOnlyChannels(org.id)) {
+      throw new HttpException('Notifications for this workspace are available in the Antares Social dashboard.', 403);
+    }
     return this._notificationService.getNotificationsPaginated(
       org.id,
       query.page ?? 0

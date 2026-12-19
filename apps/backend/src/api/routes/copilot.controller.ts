@@ -1,3 +1,4 @@
+import { isManualOnlyPlatform } from '@gitroom/nestjs-libraries/integrations/manual-only-platforms';
 import {
   Logger,
   Controller,
@@ -86,10 +87,39 @@ export class CopilotController {
     }
     const mastra = await this._mastraService.mastra();
     const requestContext = new RequestContext<ChannelsContext>();
-    requestContext.set(
-      'integrations',
-      req?.body?.body?.forwardedProps?.integrations || []
-    );
+    const forwardedProps = req?.body?.body?.forwardedProps;
+    const integrations = forwardedProps?.integrations;
+    if (Array.isArray(integrations)) {
+      forwardedProps.integrations = integrations.filter((integration) =>
+        !isManualOnlyPlatform(integration?.identifier || integration?.providerIdentifier || integration?.platform)
+      );
+    }
+    requestContext.set('integrations', forwardedProps?.integrations || []);
+    const messages = req?.body?.body?.messages;
+    if (Array.isArray(messages)) {
+      const sanitizeChannels = (serialized: string, original: string) => {
+        try {
+          const channels = JSON.parse(serialized);
+          if (!Array.isArray(channels)) return '';
+          const allowed = channels.filter((channel) =>
+            !isManualOnlyPlatform(channel?.platform || channel?.identifier || channel?.providerIdentifier)
+          );
+          return allowed.length === channels.length ? original :
+            `\nSelected supported channels: ${JSON.stringify(allowed)}. Any excluded channel must be published manually in Antares Social.`;
+        } catch {
+          return '';
+        }
+      };
+      for (const message of messages) {
+        if (message?.role !== 'user' || typeof message.content !== 'string') continue;
+        // Older web and iOS clients append a structured channel selection to each message.
+        message.content = message.content
+          .replace(/\n\[--integrations--\]\s*Use the following social media platforms: (\[[^\n]*\])\s*\[--integrations--\]/g,
+            (original, serialized) => sanitizeChannels(serialized, original))
+          .replace(/\n\n\[Sending context\] The user selected these target channels in the app: (\[[^\n]*\])\. Confirm these channels before publishing\./g,
+            (original, serialized) => sanitizeChannels(serialized, original));
+      }
+    }
 
     requestContext.set('organization', JSON.stringify(organization));
     requestContext.set('ui', 'true');
