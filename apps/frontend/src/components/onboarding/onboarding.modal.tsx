@@ -584,16 +584,30 @@ const OnboardingStep3: FC<{ onBack: () => void; onFinish: () => void }> = ({
         </div>
       </div>
 
-      {/* YouTube Video Embed */}
-      <div className="relative flex-1 rounded-[12px] overflow-hidden">
-        <div className="absolute left-0 top-0 w-full h-full flex justify-center">
-          <iframe
-            className="h-full aspect-video"
-            src="https://www.youtube.com/embed/BdsCVvEYgHU?si=vvhaZJ8I5oXXvVJS?autoplay=1"
-            title="Product tutorial video"
-            allow="autoplay"
-            allowFullScreen
-          />
+      {/* Tutorial placeholder until the Antares Social video is ready. */}
+      <div className="relative flex-1 min-h-[220px] rounded-[12px] overflow-hidden bg-gradient-to-br from-[#fff1f2] via-[#fce7f3] to-[#ede9fe] flex items-center justify-center">
+        <div className="absolute inset-0 opacity-50" aria-hidden="true">
+          <div className="absolute -top-16 left-[12%] h-52 w-52 rounded-full bg-pink-300 blur-3xl" />
+          <div className="absolute -bottom-20 right-[10%] h-60 w-60 rounded-full bg-violet-300 blur-3xl" />
+        </div>
+        <div className="relative flex flex-col items-center gap-4 px-6 text-center">
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/80 shadow-lg shadow-pink-900/10">
+            <svg
+              viewBox="0 0 24 24"
+              width="30"
+              height="30"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+            >
+              <rect x="3" y="5" width="18" height="14" rx="3" fill="#F43F5E" />
+              <path d="m10 9 5 3-5 3V9Z" fill="white" />
+            </svg>
+          </div>
+          <div className="text-[22px] font-semibold text-gray-900">Coming soon</div>
+          <div className="max-w-md text-[14px] text-gray-600">
+            Our Antares Social quick start video is on the way.
+          </div>
         </div>
       </div>
 
