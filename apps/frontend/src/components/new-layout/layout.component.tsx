@@ -53,6 +53,7 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [adminBarHidden, setAdminBarHidden] = useState(false);
   useEffect(() => {
     setMenuOpen(false);
   }, [pathname]);
@@ -103,7 +104,9 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
                 jakartaSans.className
               )}
             >
-              <div>{user?.admin ? <Impersonate /> : <div />}</div>
+              {user?.admin && (!adminBarHidden || user.impersonate) && (
+                <Impersonate onClose={() => setAdminBarHidden(true)} />
+              )}
               {user.tier === 'FREE' && isGeneral && billingEnabled && pathname === '/billing' ? (
                 <FirstBillingComponent />
               ) : (

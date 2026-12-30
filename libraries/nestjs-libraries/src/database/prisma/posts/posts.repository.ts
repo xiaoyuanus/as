@@ -359,43 +359,21 @@ export class PostsRepository {
     const skip = page * limit;
 
     const stateFilter = query.state || 'all';
-    const stateAndDate =
-      stateFilter === 'scheduled'
-        ? {
-            state: State.QUEUE,
-          }
-        : stateFilter === 'draft'
-        ? { state: State.DRAFT }
-        : stateFilter === 'published'
-        ? { state: State.PUBLISHED }
-        : {
-            state: {
-              in: [State.QUEUE, State.DRAFT, State.PUBLISHED, State.ERROR],
-            },
-          };
-
-    const orderDirection: 'asc' | 'desc' =
-      stateFilter === 'published' ? 'desc' : 'asc';
+    // All includes past, future and recurring posts, including new states.
+    // Keep the upcoming-only restriction local to Scheduled and Draft.
+    const upcoming = stateFilter === 'scheduled' || stateFilter === 'draft';
+    const orderDirection: 'asc' | 'desc' = upcoming ? 'asc' : 'desc';
 
     const where = {
-      AND: [
-        {
-          OR: [
-            {
-              organizationId: orgId,
-            },
-          ],
-        },
-      ],
-      ...stateAndDate,
-      // Published posts were already posted (publishDate in the past), so fetch
-      // all of them; everything else stays upcoming. Ordering handles the rest.
-      ...(stateFilter === 'published'
-        ? {}
-        : { publishDate: { gte: dayjs.utc().toDate() } }),
+      organizationId: orgId,
+      ...(upcoming && {
+        state: stateFilter === 'scheduled' ? State.QUEUE : State.DRAFT,
+        publishDate: { gte: dayjs.utc().toDate() },
+      }),
+      ...(stateFilter === 'published' && { state: State.PUBLISHED }),
+      ...(stateFilter !== 'all' && { intervalInDays: null }),
       deletedAt: null as Date | null,
       parentPostId: null as string | null,
-      intervalInDays: null as number | null,
 
       integration: {
         deletedAt: null as any,

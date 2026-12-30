@@ -1505,7 +1505,7 @@ const SwitchUser = () => {
   );
 };
 
-export const Impersonate = () => {
+export const Impersonate = ({ onClose }: { onClose: () => void }) => {
   const fetch = useFetch();
   const [name, setName] = useState('');
   const { isSecured, billingEnabled } = useVariables();
@@ -1566,12 +1566,13 @@ export const Impersonate = () => {
       []
     );
   }, [data]);
+
   return (
     <div>
-      <div className="bg-forth h-[52px] mobile:h-auto mobile:py-[8px] mobile:px-[8px] flex justify-center items-center border-input border rounded-[8px] text-white">
+      <div className="relative bg-forth h-[52px] mobile:h-auto mobile:py-[8px] mobile:px-[8px] flex justify-center items-center border-input border rounded-[8px] text-white">
         <div
           className={`relative flex flex-col ${
-            user?.impersonate ? 'w-full px-[20px] mobile:px-0' : 'w-[600px] mobile:w-full'
+            user?.impersonate ? 'w-full px-[20px] mobile:px-0' : 'w-[600px] max-w-[calc(100%_-_80px)] mobile:w-full'
           }`}
         >
           <div className="relative z-[1]">
@@ -1637,6 +1638,16 @@ export const Impersonate = () => {
             </>
           )}
         </div>
+        {!user?.impersonate && (
+          <button
+            type="button"
+            aria-label={t('close', 'Close')}
+            className="absolute end-2 top-2 flex h-9 w-9 items-center justify-center rounded-md text-2xl hover:bg-black/20"
+            onClick={onClose}
+          >
+            ×
+          </button>
+        )}
       </div>
     </div>
   );
