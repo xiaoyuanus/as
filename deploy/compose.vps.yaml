@@ -9,7 +9,8 @@ services:
       - |
         nginx
         pnpm --filter ./apps/backend run pm2
-        pnpm --filter ./apps/orchestrator run pm2
+        pm2 start /app/apps/orchestrator/dist/apps/orchestrator/src/main.js --cwd /app/apps/orchestrator --name orchestrator --node-args="--env-file-if-exists=/app/.env --experimental-require-module" --restart-delay 15000 --kill-timeout 1800000
+        NODE_PATH=$$(npm root -g) pm2 start /app/deploy/queue-monitor.cjs --name queue-monitor --restart-delay 60000
         pnpm --filter ./apps/frontend run pm2
         exec pm2 logs
     environment:

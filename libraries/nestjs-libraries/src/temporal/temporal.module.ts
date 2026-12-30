@@ -70,6 +70,7 @@ export const getTemporalModule = (
                   activityClasses: activityClasses!,
                   autoStart: true,
                   workerOptions: {
+                    shutdownGraceTime: '30 minutes',
                     maxConcurrentActivityTaskExecutions: concurrency || 1000000,
                     // By default the SDK throttles heartbeat sends to 60s, so
                     // against the workflow's heartbeatTimeout one dropped send
